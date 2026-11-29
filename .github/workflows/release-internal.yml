@@ -1,17 +1,19 @@
 name: release-internal
 
+# Local Rex/GPP pipeline in /Users/guy/dev/android/cicd is primary.
+# Keep this remote workflow manual (workflow_dispatch only) so pushing to main
+# runs ci.yml without auto-uploading colliding versionCodes to Google Play.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-    paths-ignore:
-      - "README.md"
-      - "AGENTS.md"
-      - "CLAUDE.md"
-      - ".gitignore"
-      - "LICENSE"
   workflow_dispatch:
     inputs:
+      version_code:
+        description: "Optional versionCode override (leave blank for 10000 + run_number)"
+        required: false
+        default: ""
+      version_name:
+        description: "Optional clean semantic versionName override (leave blank for 1.1.<run_number>)"
+        required: false
+        default: ""
       publish:
         description: "Upload AAB to Google Play internal track (uncheck for dry-run build + preflight only)"
         type: boolean
@@ -54,9 +56,18 @@ jobs:
           fetch-depth: 0
 
       - name: Compute version
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          echo "VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
+          if [ -n "$INPUT_VERSION_CODE" ]; then
+            echo "VERSION_CODE=$INPUT_VERSION_CODE" >> "$GITHUB_ENV"
+          else
+            echo "VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            V="$INPUT_VERSION_NAME"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
             V="${GITHUB_REF_NAME#v}"
           else
             V="1.1.${GITHUB_RUN_NUMBER}"
