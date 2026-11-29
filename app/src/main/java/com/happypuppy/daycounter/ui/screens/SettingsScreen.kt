@@ -2,6 +2,7 @@ package com.happypuppy.daycounter.ui.screens
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -62,12 +64,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.happypuppy.daycounter.R
@@ -76,6 +82,7 @@ import com.happypuppy.daycounter.data.preferences.DataStoreManager
 import com.happypuppy.daycounter.data.preferences.DateFormat
 import com.happypuppy.daycounter.data.preferences.formatDate
 import com.happypuppy.daycounter.ui.layout.ADAPTIVE_CONTENT_MAX_WIDTH
+import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.AppVersionInfo
 import com.happypuppy.daycounter.util.vibrate
 import kotlinx.coroutines.launch
@@ -145,6 +152,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenCategories: () -> Unit) {
                 RateAppSetting()
 
                 AboutSetting(onClick = { showAboutDialog = true })
+
+                StudioColophonFooter()
             }
         }
 
@@ -444,15 +453,50 @@ fun AboutSetting(onClick: () -> Unit) {
 }
 
 @Composable
+private fun StudioColophonFooter() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.happy_puppy_logo_badge),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(68.dp)
+        )
+        Text(
+            text = stringResource(R.string.settings_studio_brand),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 fun AboutDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val versionInfo = AppVersionInfo.getFullVersionInfo(context)
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = {
+            Image(
+                painter = painterResource(R.drawable.happy_puppy_logo_mark),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.height(40.dp)
+            )
+        },
         title = { Text(stringResource(R.string.settings_about_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(stringResource(R.string.settings_about_description))
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -571,6 +615,24 @@ fun DateFormatSetting(dataStoreManager: DataStoreManager) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp)
             )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun AboutDialogPreview() {
+    SimpleDayCounterTheme {
+        AboutDialog(onDismiss = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun StudioColophonFooterPreview() {
+    SimpleDayCounterTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            StudioColophonFooter()
         }
     }
 }

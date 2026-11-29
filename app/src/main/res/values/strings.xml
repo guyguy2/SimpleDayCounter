@@ -161,4 +161,5 @@
     <string name="settings_section_dates">Dates</string>
     <string name="settings_section_categories">Categories</string>
     <string name="settings_section_support">Support</string>
+    <string name="settings_studio_brand" translatable="false">Happy Puppy Apps</string>
 </resources>
