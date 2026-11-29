@@ -65,6 +65,7 @@ import com.happypuppy.daycounter.ui.theme.CategoryColors
 import com.happypuppy.daycounter.ui.theme.LocalDateFormat
 import com.happypuppy.daycounter.ui.theme.LocalEventCardColors
 import com.happypuppy.daycounter.ui.theme.LocalIsDarkTheme
+import com.happypuppy.daycounter.ui.theme.tabular
 import com.happypuppy.daycounter.util.DayLabel
 import com.happypuppy.daycounter.util.isColorBright
 
@@ -295,7 +296,7 @@ fun EventCard(
                     Text(
                         text = dayCountText,
                         color = textColor,
-                        fontSize = 28.sp,
+                        style = MaterialTheme.typography.headlineMedium.tabular(),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
