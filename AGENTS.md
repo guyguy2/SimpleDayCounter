@@ -142,14 +142,16 @@ This repo does not hold the release tooling. **Always prefer local CI/CD steps (
   - `cicd/14-local-and-self-hosted-pipelines.md`: running the CI, release and promote workflows locally.
   - `cicd/release-log.md`: history and lessons. `cicd/AGENTS.md`: workspace rules (clean semver `versionName`, local-first CI/CD policy).
 - Sibling apps on the same pipeline:
-  - `SpeechTimer_Jetpack` (Simple Speech Timer, package `com.happypuppy.toastmasterstimer`, alias `speechtimer`) at `/Users/guy/dev/android/SpeechTimer_Jetpack`
-  - `MemoryLights` (Memory Lights, package `com.happypuppy.memorylights`, alias `memorylights`) at `/Users/guy/dev/android/MemoryLights`
+  - `SpeechTimer_Jetpack` (Simple Speech Timer, package `com.happypuppy.toastmasterstimer`, alias `speechtimer`) at `/Users/guy/dev/android/prod/SpeechTimer_Jetpack`
+  - `MemoryLights` (Memory Lights, package `com.happypuppy.memorylights`, alias `memorylights`) at `/Users/guy/dev/android/prod/MemoryLights`
+  - `MathXRay` (Math X-Ray, package `com.happypuppy.mathx_ray`, alias `mathxray`) at `/Users/guy/dev/android/prod/MathXRay`
+  - `SimpleRandomReminders` (Simple Random Reminders, package `com.happypuppy.simplerandomreminders`, alias `randomreminders`) at `/Users/guy/dev/android/prod/SimpleRandomReminders`
 - This repo's own workflows are `.github/workflows/ci.yml`, `release-internal.yml` and `promote.yml` (SHA-pinned). Local mirrors live in the hub and take this repo via `--repo-dir`; run them from the hub directory:
 
 ```bash
 cd /Users/guy/dev/android/cicd
-scripts/local-ci.sh --repo-dir /Users/guy/dev/android/SimpleDayCounter
-scripts/local-release-internal.sh --repo-dir /Users/guy/dev/android/SimpleDayCounter --keystore <path from app-state.md> --alias <alias from app-state.md> --version-code auto --dry-run
+scripts/local-ci.sh --repo-dir /Users/guy/dev/android/prod/SimpleDayCounter
+scripts/local-release-internal.sh --repo-dir /Users/guy/dev/android/prod/SimpleDayCounter --keystore <path from app-state.md> --alias <alias from app-state.md> --version-code auto --dry-run
 scripts/local-promote.sh --engine gplay --package com.happypuppy.daycounter --to production --action update-rollout --fraction 0.5
 ```
 
