@@ -1,0 +1,19 @@
+Simple Day Counter helps you track and cherish life's meaningful dates. Whether you are counting down to a birthday, wedding, or vacation, or counting the days since an anniversary or personal milestone, everything stays clear at a glance.
+
+KEY FEATURES
+- Countdown and count-up tracking: Track the days remaining until upcoming events or the time elapsed since past dates.
+- Yearly repeating events: Automatically roll annual birthdays and anniversaries forward each year with milestone counts.
+- Customizable event cards: Personalize events with built-in and custom color categories so every moment stands out.
+- Smart sorting and filtering: Sort by date, name, or category, and filter by future, past, today, or category.
+- Clean Material 3 design: Light, Dark, and System themes with optional dynamic color and crisp tabular numbers.
+
+PERFECT FOR
+- Birthdays, holidays, and anniversaries
+- Travel plans, graduations, and project deadlines
+- Milestones, habits, and memorable past dates
+
+100% OFFLINE & AD-FREE
+Simple Day Counter works completely offline with zero ads, zero accounts, zero tracking, and zero internet permission required. Your events stay strictly on your device.
+
+Source code & feedback:
+https://github.com/guyguy2/SimpleDayCounter
