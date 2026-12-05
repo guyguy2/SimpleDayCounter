@@ -5,6 +5,7 @@
 - **Category:** Productivity
 - **Contact email:** `happypuppydev@gmail.com`
 - **Website:** `https://github.com/guyguy2/SimpleDayCounter`
+- **Privacy Policy URL:** `https://guyguy2.github.io/SimpleDayCounter/privacy.html`
 
 ---
 
@@ -20,3 +21,6 @@ See `short_desc.txt`.
 
 ### Full description (~1,280 / 4,000 chars)
 See `full_desc.txt`.
+
+### Release notes for `1.1.14 (10015)` (~170 / 500 chars)
+See `release_notes.txt`.

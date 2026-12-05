@@ -1,0 +1,3 @@
+What's new in 1.1.14:
+- Updated typography with bundled Inter font and crisp tabular day counts
+- Added Happy Puppy Apps branding to the startup splash screen, About dialog, and Settings
