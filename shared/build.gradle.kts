@@ -3,6 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
@@ -51,13 +53,31 @@ kotlin {
             api(libs.androidx.datastore.preferences.core)
             api(libs.room.runtime)
             api(libs.androidx.lifecycle.viewmodel)
+            api(libs.jetbrains.lifecycle.runtime.compose)
+            api(libs.jetbrains.lifecycle.viewmodel.compose)
+            api(libs.jetbrains.navigation.compose)
+            api(libs.compose.runtime)
+            api(libs.compose.foundation)
+            api(libs.compose.material3)
+            api(libs.compose.ui)
+            api(libs.compose.components.resources)
+            api(libs.compose.ui.tooling.preview)
+            api(libs.compose.material.icons.extended)
+            api(libs.compose.material3.adaptive)
             implementation(project.dependencies.platform(libs.koin.bom))
             api(libs.koin.core)
             api(libs.koin.core.viewmodel)
+            api(libs.koin.compose)
+            api(libs.koin.compose.viewmodel)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
         }
 
         iosMain.dependencies {
             api(libs.sqlite.bundled)
+            implementation(libs.okio)
         }
 
         commonTest.dependencies {
@@ -70,6 +90,12 @@ kotlin {
             implementation(libs.junit)
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.happypuppy.daycounter.resources"
+    generateResClass = always
 }
 
 room {

@@ -1,14 +1,31 @@
 package com.happypuppy.daycounter.ui.screens
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.mapSaver
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.Item
+import com.happypuppy.daycounter.resources.Res
+import com.happypuppy.daycounter.resources.filter_all
+import com.happypuppy.daycounter.resources.filter_by_category
+import com.happypuppy.daycounter.resources.filter_future
+import com.happypuppy.daycounter.resources.filter_past
+import com.happypuppy.daycounter.resources.filter_today
+import com.happypuppy.daycounter.resources.main_sort_category_asc
+import com.happypuppy.daycounter.resources.main_sort_category_desc
+import com.happypuppy.daycounter.resources.main_sort_date_added_asc
+import com.happypuppy.daycounter.resources.main_sort_date_added_desc
+import com.happypuppy.daycounter.resources.main_sort_name_asc
+import com.happypuppy.daycounter.resources.main_sort_name_desc
+import com.happypuppy.daycounter.resources.main_sort_target_date_asc
+import com.happypuppy.daycounter.resources.main_sort_target_date_desc
 import com.happypuppy.daycounter.util.DayLabel
 import com.happypuppy.daycounter.util.calculateDaysLeft
 import com.happypuppy.daycounter.util.currentLocalDate
 import com.happypuppy.daycounter.util.dayLabelFor
 import com.happypuppy.daycounter.util.nextYearlyOccurrence
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 
 data class EventUi(
     val id: Int,
@@ -53,6 +70,44 @@ fun Item.toEventUi(
         years = years
     )
 }
+
+val SortOption.labelRes: StringResource
+    get() = when (this) {
+        SortOption.NAME_ASC -> Res.string.main_sort_name_asc
+        SortOption.NAME_DESC -> Res.string.main_sort_name_desc
+        SortOption.CATEGORY_ASC -> Res.string.main_sort_category_asc
+        SortOption.CATEGORY_DESC -> Res.string.main_sort_category_desc
+        SortOption.TARGET_DATE_ASC -> Res.string.main_sort_target_date_asc
+        SortOption.TARGET_DATE_DESC -> Res.string.main_sort_target_date_desc
+        SortOption.DATE_ADDED_ASC -> Res.string.main_sort_date_added_asc
+        SortOption.DATE_ADDED_DESC -> Res.string.main_sort_date_added_desc
+    }
+
+val FilterOption.labelRes: StringResource
+    get() = when (this) {
+        FilterOption.ALL -> Res.string.filter_all
+        FilterOption.FUTURE -> Res.string.filter_future
+        FilterOption.TODAY -> Res.string.filter_today
+        FilterOption.PAST -> Res.string.filter_past
+        FilterOption.CATEGORY -> Res.string.filter_by_category
+    }
+
+private const val FILTER_OPTION_KEY = "option"
+private const val FILTER_CATEGORY_KEY = "category"
+
+/** Lets [FilterState] live directly in `rememberSaveable` (enum stored by name). */
+val FilterStateSaver: Saver<FilterState, Any> = mapSaver(
+    save = { mapOf(FILTER_OPTION_KEY to it.option.name, FILTER_CATEGORY_KEY to it.category) },
+    restore = { saved ->
+        val option = FilterOption.fromName(saved[FILTER_OPTION_KEY] as? String)
+        val category = if (option == FilterOption.CATEGORY) {
+            saved[FILTER_CATEGORY_KEY] as? String
+        } else {
+            null
+        }
+        FilterState(option = option, category = category)
+    }
+)
 
 fun filterItems(
     items: List<Item>,

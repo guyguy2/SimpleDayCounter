@@ -1,6 +1,5 @@
 package com.happypuppy.daycounter.data.preferences
 
-import com.happypuppy.daycounter.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,16 +68,16 @@ class PreferenceEnumsTest {
 
     @Test
     fun `each date format points at the display name resource named after its value`() {
-        // A swapped reference (US showing the EU name) must fail: look the id up by name.
+        // A swapped reference (US showing the EU name) must fail: verify key by name.
         for (format in DateFormat.entries) {
-            val expected = R.string::class.java.getField("date_format_${format.value}").getInt(null)
-            assertEquals("display name of '${format.value}'", expected, format.displayNameRes)
+            assertEquals("display name of '${format.value}'", "date_format_${format.value}", format.displayNameRes.key)
         }
     }
 
-    /** Reads the English display names straight from strings.xml (the JVM has no Android resources). */
+    /** Reads the English display names straight from shared composeResources/values/strings.xml. */
     private fun dateFormatDisplayNames(): Map<String, String> {
-        val file = File("src/main/res/values/strings.xml")
+        val file = File("../shared/src/commonMain/composeResources/values/strings.xml")
+        assertTrue("Missing shared strings.xml at ${file.absolutePath}", file.isFile)
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
             .getElementsByTagName("string")
         return (0 until nodes.length).map { nodes.item(it) }

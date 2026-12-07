@@ -1,11 +1,15 @@
 package com.happypuppy.daycounter.ui.components
 
-import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.FINANCE_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.HEALTH_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import com.happypuppy.daycounter.resources.Res
+import com.happypuppy.daycounter.resources.category_finance
+import com.happypuppy.daycounter.resources.category_health
+import com.happypuppy.daycounter.resources.category_personal
+import com.happypuppy.daycounter.resources.category_work
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,10 +24,10 @@ class CategoryNamesTest {
 
     @Test
     fun `default categories map by their stable id`() {
-        assertEquals(R.string.category_personal, defaultCategoryNameRes(DEFAULT_CATEGORY_ID))
-        assertEquals(R.string.category_work, defaultCategoryNameRes(WORK_CATEGORY_ID))
-        assertEquals(R.string.category_health, defaultCategoryNameRes(HEALTH_CATEGORY_ID))
-        assertEquals(R.string.category_finance, defaultCategoryNameRes(FINANCE_CATEGORY_ID))
+        assertEquals(Res.string.category_personal, defaultCategoryNameRes(DEFAULT_CATEGORY_ID))
+        assertEquals(Res.string.category_work, defaultCategoryNameRes(WORK_CATEGORY_ID))
+        assertEquals(Res.string.category_health, defaultCategoryNameRes(HEALTH_CATEGORY_ID))
+        assertEquals(Res.string.category_finance, defaultCategoryNameRes(FINANCE_CATEGORY_ID))
     }
 
     @Test

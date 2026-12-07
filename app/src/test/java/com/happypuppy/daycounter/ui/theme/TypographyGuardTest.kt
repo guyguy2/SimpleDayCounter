@@ -8,34 +8,44 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class TypographyGuardTest {
 
+    private val testInterFamily: FontFamily = FontFamily.SansSerif
+    private val appTypography = createAppTypography(testInterFamily)
+
     private val displaySlots: List<Pair<String, TextStyle>> = listOf(
-        "displayLarge" to AppTypography.displayLarge,
-        "displayMedium" to AppTypography.displayMedium,
-        "displaySmall" to AppTypography.displaySmall,
-        "headlineLarge" to AppTypography.headlineLarge,
-        "headlineMedium" to AppTypography.headlineMedium,
-        "headlineSmall" to AppTypography.headlineSmall,
-        "titleLarge" to AppTypography.titleLarge,
+        "displayLarge" to appTypography.displayLarge,
+        "displayMedium" to appTypography.displayMedium,
+        "displaySmall" to appTypography.displaySmall,
+        "headlineLarge" to appTypography.headlineLarge,
+        "headlineMedium" to appTypography.headlineMedium,
+        "headlineSmall" to appTypography.headlineSmall,
+        "titleLarge" to appTypography.titleLarge,
     )
 
     private val bodyAndLabelSlots: List<Pair<String, TextStyle>> = listOf(
-        "titleMedium" to AppTypography.titleMedium,
-        "titleSmall" to AppTypography.titleSmall,
-        "bodyLarge" to AppTypography.bodyLarge,
-        "bodyMedium" to AppTypography.bodyMedium,
-        "bodySmall" to AppTypography.bodySmall,
-        "labelLarge" to AppTypography.labelLarge,
-        "labelMedium" to AppTypography.labelMedium,
-        "labelSmall" to AppTypography.labelSmall,
+        "titleMedium" to appTypography.titleMedium,
+        "titleSmall" to appTypography.titleSmall,
+        "bodyLarge" to appTypography.bodyLarge,
+        "bodyMedium" to appTypography.bodyMedium,
+        "bodySmall" to appTypography.bodySmall,
+        "labelLarge" to appTypography.labelLarge,
+        "labelMedium" to appTypography.labelMedium,
+        "labelSmall" to appTypography.labelSmall,
     )
+
+    @Test
+    fun interVariableFontAssetExistsInComposeResources() {
+        val fontFile = File("../shared/src/commonMain/composeResources/font/inter_variable.ttf")
+        assertTrue("Missing or empty ${fontFile.absolutePath}", fontFile.isFile && fontFile.length() > 0L)
+    }
 
     @Test
     fun all15Slots_useInterFontFamily() {
         (displaySlots + bodyAndLabelSlots).forEach { (name, style) ->
-            assertEquals("$name should use InterFontFamily", InterFontFamily, style.fontFamily)
+            assertEquals("$name should use provided Inter font family", testInterFamily, style.fontFamily)
             assertNotEquals("$name must not fall back to FontFamily.Default", FontFamily.Default, style.fontFamily)
         }
     }
@@ -73,7 +83,7 @@ class TypographyGuardTest {
 
     @Test
     fun numericHelpers_applyExpectedOpenTypeFeatures() {
-        assertEquals("tnum", AppTypography.headlineMedium.tabular().fontFeatureSettings)
-        assertEquals("tnum, cv05, zero", AppTypography.titleMedium.disambiguated().fontFeatureSettings)
+        assertEquals("tnum", appTypography.headlineMedium.tabular().fontFeatureSettings)
+        assertEquals("tnum, cv05, zero", appTypography.titleMedium.disambiguated().fontFeatureSettings)
     }
 }

@@ -8,10 +8,18 @@ import com.happypuppy.daycounter.data.database.AppDatabase
 import com.happypuppy.daycounter.data.database.MIGRATION_4_5
 import com.happypuppy.daycounter.data.database.MIGRATION_5_6
 import com.happypuppy.daycounter.data.preferences.dataStore
+import com.happypuppy.daycounter.platform.AndroidAppVersionProvider
+import com.happypuppy.daycounter.platform.AndroidHapticsController
+import com.happypuppy.daycounter.platform.AndroidStoreReviewOpener
+import com.happypuppy.daycounter.platform.AppVersionProvider
+import com.happypuppy.daycounter.platform.HapticsController
+import com.happypuppy.daycounter.platform.PlatformCapabilities
+import com.happypuppy.daycounter.platform.StoreReviewOpener
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-// Android Koin module providing platform-backed Room and DataStore plus shared KMP bindings.
+// Android Koin module providing platform-backed Room, DataStore, and platform services
+// alongside shared KMP bindings.
 val appModule = module {
     includes(sharedModule)
 
@@ -30,4 +38,8 @@ val appModule = module {
     }
 
     single<DataStore<Preferences>> { androidContext().dataStore }
+    single<HapticsController> { AndroidHapticsController(androidContext()) }
+    single<AppVersionProvider> { AndroidAppVersionProvider(androidContext()) }
+    single<StoreReviewOpener> { AndroidStoreReviewOpener(androidContext()) }
+    single { PlatformCapabilities(supportsDynamicColor = true) }
 }

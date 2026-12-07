@@ -10,6 +10,13 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.DeletedCategorySnapshot
 import com.happypuppy.daycounter.data.preferences.EventListPreferences
 import com.happypuppy.daycounter.data.preferences.InMemoryEventListPreferences
+import com.happypuppy.daycounter.resources.Res
+import com.happypuppy.daycounter.resources.category_mgmt_error_add_failed
+import com.happypuppy.daycounter.resources.category_mgmt_error_delete_failed
+import com.happypuppy.daycounter.resources.category_mgmt_error_duplicate
+import com.happypuppy.daycounter.resources.category_mgmt_error_load_failed
+import com.happypuppy.daycounter.resources.category_mgmt_error_restore_failed
+import com.happypuppy.daycounter.util.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -33,11 +40,27 @@ sealed interface CategoryUiEvent {
 }
 
 sealed interface CategoryError {
-    data object LoadFailed : CategoryError
-    data object AddFailed : CategoryError
-    data object DuplicateName : CategoryError
-    data object DeleteFailed : CategoryError
-    data object RestoreFailed : CategoryError
+    val message: UiText
+
+    data object LoadFailed : CategoryError {
+        override val message = UiText.StringResource(Res.string.category_mgmt_error_load_failed)
+    }
+
+    data object AddFailed : CategoryError {
+        override val message = UiText.StringResource(Res.string.category_mgmt_error_add_failed)
+    }
+
+    data object DuplicateName : CategoryError {
+        override val message = UiText.StringResource(Res.string.category_mgmt_error_duplicate)
+    }
+
+    data object DeleteFailed : CategoryError {
+        override val message = UiText.StringResource(Res.string.category_mgmt_error_delete_failed)
+    }
+
+    data object RestoreFailed : CategoryError {
+        override val message = UiText.StringResource(Res.string.category_mgmt_error_restore_failed)
+    }
 }
 
 data class CategoryManagementUiState(

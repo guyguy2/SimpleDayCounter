@@ -5,23 +5,26 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
 import com.happypuppy.daycounter.util.isSingleGrapheme
-import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class EventFormStateTest {
 
     private val scope = SaverScope { true }
 
-    private val utc = ZoneId.of("UTC")
-    private val tokyo = ZoneId.of("Asia/Tokyo")
+    private val utc = TimeZone.UTC
+    private val tokyo = TimeZone.of("Asia/Tokyo")
+
+    private fun fixedClock(instant: Instant): Clock = object : Clock {
+        override fun now(): Instant = instant
+    }
 
     private fun roundTrip(state: EventFormState): EventFormState? {
         val saved = with(EventFormStateSaver) { scope.save(state) }
@@ -33,9 +36,8 @@ class EventFormStateTest {
     fun `defaultNew uses fixed clock date in clock zone`() {
         val instant = Instant.parse("2026-11-25T23:30:00Z")
         // In Tokyo (+9), 2026-11-25T23:30Z is already 2026-11-26.
-        val tokyoClock = Clock.fixed(instant, tokyo)
-        val state = EventFormState.defaultNew(tokyoClock)
-        assertEquals(LocalDate.of(2026, 11, 26), state.targetDate)
+        val state = EventFormState.defaultNew(fixedClock(instant), tokyo)
+        assertEquals(LocalDate(2026, 11, 26), state.targetDate)
         assertEquals(DEFAULT_CATEGORY_ID, state.selectedCategoryId)
     }
 
@@ -117,12 +119,12 @@ class EventFormStateTest {
 
     @Test
     fun `quick date presets resolve to exact LocalDate offsets`() {
-        val today = LocalDate.of(2026, 6, 15)
+        val today = LocalDate(2026, 6, 15)
         val expectedDates = mapOf(
-            QuickDatePreset.TODAY to LocalDate.of(2026, 6, 15),
-            QuickDatePreset.TOMORROW to LocalDate.of(2026, 6, 16),
-            QuickDatePreset.NEXT_WEEK to LocalDate.of(2026, 6, 22),
-            QuickDatePreset.NEXT_MONTH to LocalDate.of(2026, 7, 15)
+            QuickDatePreset.TODAY to LocalDate(2026, 6, 15),
+            QuickDatePreset.TOMORROW to LocalDate(2026, 6, 16),
+            QuickDatePreset.NEXT_WEEK to LocalDate(2026, 6, 22),
+            QuickDatePreset.NEXT_MONTH to LocalDate(2026, 7, 15)
         )
 
         for ((preset, expectedLocalDate) in expectedDates) {
@@ -132,21 +134,21 @@ class EventFormStateTest {
 
     @Test
     fun `fromItem and defaultNew populate expected fields`() {
-        val fixedClock = Clock.fixed(Instant.parse("2026-08-10T15:00:00Z"), utc)
-        val defaultState = EventFormState.defaultNew(fixedClock)
+        val fixed = fixedClock(Instant.parse("2026-08-10T15:00:00Z"))
+        val defaultState = EventFormState.defaultNew(fixed, utc)
         assertEquals("", defaultState.name)
         assertEquals("", defaultState.emoji)
-        assertEquals(LocalDate.of(2026, 8, 10), defaultState.targetDate)
+        assertEquals(LocalDate(2026, 8, 10), defaultState.targetDate)
         assertEquals(DEFAULT_CATEGORY_ID, defaultState.selectedCategoryId)
         assertFalse(defaultState.repeatsYearly)
 
-        val target = LocalDate.of(2026, 12, 25)
+        val target = LocalDate(2026, 12, 25)
         val item = Item(
             id = 7,
             name = "Holiday",
             categoryId = "family-uuid",
             createdAt = 1_000L,
-            targetDate = target.toKotlinLocalDate(),
+            targetDate = target,
             emoji = "\uD83C\uDF89",
             repeatsYearly = true
         )
@@ -163,7 +165,7 @@ class EventFormStateTest {
         val initial = EventFormState(
             name = "Birthday",
             emoji = "\uD83C\uDF82",
-            targetDate = LocalDate.of(2000, 5, 20),
+            targetDate = LocalDate(2000, 5, 20),
             selectedCategoryId = WORK_CATEGORY_ID
         )
         assertFalse(initial.repeatsYearly)
@@ -182,14 +184,14 @@ class EventFormStateTest {
     @Test
     fun `EventFormStateSaver round-trips populated and default states`() {
         val defaultState = EventFormState(
-            targetDate = LocalDate.of(2026, 6, 15)
+            targetDate = LocalDate(2026, 6, 15)
         )
         assertEquals(defaultState, roundTrip(defaultState))
 
         val populated = EventFormState(
             name = "Anniversary",
             emoji = "\u2764\uFE0F",
-            targetDate = LocalDate.of(2026, 9, 1),
+            targetDate = LocalDate(2026, 9, 1),
             selectedCategoryId = "fitness-uuid",
             repeatsYearly = true
         )
@@ -198,7 +200,7 @@ class EventFormStateTest {
 
     @Test
     fun `EventFormStateSaver saved form uses Bundle-friendly primitives`() {
-        val date = LocalDate.of(2026, 9, 1)
+        val date = LocalDate(2026, 9, 1)
         val saved = with(EventFormStateSaver) {
             scope.save(
                 EventFormState(
@@ -221,7 +223,7 @@ class EventFormStateTest {
         assertNotNull(restored)
         assertEquals("Birthday", restored!!.name)
         assertEquals("\uD83C\uDF82", restored.emoji)
-        assertEquals(LocalDate.of(2026, 5, 20), restored.targetDate)
+        assertEquals(LocalDate(2026, 5, 20), restored.targetDate)
         assertEquals(DEFAULT_CATEGORY_ID, restored.selectedCategoryId)
         assertFalse(restored.repeatsYearly)
     }
