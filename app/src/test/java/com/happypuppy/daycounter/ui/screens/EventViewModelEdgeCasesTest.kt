@@ -22,7 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.LocalDate as KLocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +32,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /**
  * Edge cases around [EventViewModel], including LIFO multi-undo and retryable failed restores.
@@ -61,7 +60,7 @@ class EventViewModelEdgeCasesTest {
     }
 
     private fun item(id: Int, name: String = "event-$id", categoryId: String = DEFAULT_CATEGORY_ID): Item =
-        Item(id = id, name = name, categoryId = categoryId, targetDate = KLocalDate(2026, 11, 14))
+        Item(id = id, name = name, categoryId = categoryId, targetDate = LocalDate(2026, 11, 14))
 
     @Test
     fun `undoDelete with nothing deleted is a no-op`() = runTest(dispatcher) {
@@ -150,7 +149,7 @@ class EventViewModelEdgeCasesTest {
         val viewModel = EventViewModel(repository, categoryRepository)
         advanceUntilIdle()
         dao.insertError = IOException("boom")
-        viewModel.saveItem("x", WORK_CATEGORY_ID, LocalDate.of(2026, 6, 15))
+        viewModel.saveItem("x", WORK_CATEGORY_ID, LocalDate(2026, 6, 15))
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.error)
 
@@ -197,7 +196,7 @@ class EventViewModelEdgeCasesTest {
         viewModel.deleteItem(item(1))
         advanceUntilIdle()
 
-        viewModel.saveItem("new", HEALTH_CATEGORY_ID, LocalDate.of(2026, 6, 15))
+        viewModel.saveItem("new", HEALTH_CATEGORY_ID, LocalDate(2026, 6, 15))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -210,8 +209,8 @@ class EventViewModelEdgeCasesTest {
         val viewModel = EventViewModel(repository, categoryRepository)
         advanceUntilIdle()
 
-        viewModel.saveItem("one", WORK_CATEGORY_ID, LocalDate.of(2026, 6, 15))
-        viewModel.saveItem("two", WORK_CATEGORY_ID, LocalDate.of(2026, 6, 16))
+        viewModel.saveItem("one", WORK_CATEGORY_ID, LocalDate(2026, 6, 15))
+        viewModel.saveItem("two", WORK_CATEGORY_ID, LocalDate(2026, 6, 16))
         advanceUntilIdle()
 
         val ids = viewModel.uiState.value.events.map { it.id }
@@ -238,7 +237,7 @@ class EventViewModelEdgeCasesTest {
 
             val created = viewModel.addCustomCategory("Travel")!!
             // Intentionally do NOT emit `created` on `staleFlow` yet (simulating async Room Flow).
-            viewModel.saveItem("Trip", created.id, LocalDate.of(2026, 7, 1))
+            viewModel.saveItem("Trip", created.id, LocalDate(2026, 7, 1))
             advanceUntilIdle()
 
             val saved = dao.currentItems.single()

@@ -2,7 +2,6 @@ package com.happypuppy.daycounter.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.data.database.AddCategoryResult
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.data.database.CategoryRepository
@@ -11,7 +10,6 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.DeletedCategorySnapshot
 import com.happypuppy.daycounter.data.preferences.EventListPreferences
 import com.happypuppy.daycounter.data.preferences.InMemoryEventListPreferences
-import com.happypuppy.daycounter.util.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,11 +20,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicLong
 
 sealed interface CategoryUiEvent {
     data class ShowUndoSnackbar(
@@ -36,27 +33,11 @@ sealed interface CategoryUiEvent {
 }
 
 sealed interface CategoryError {
-    val message: UiText
-
-    data object LoadFailed : CategoryError {
-        override val message = UiText.StringResource(R.string.category_mgmt_error_load_failed)
-    }
-
-    data object AddFailed : CategoryError {
-        override val message = UiText.StringResource(R.string.category_mgmt_error_add_failed)
-    }
-
-    data object DuplicateName : CategoryError {
-        override val message = UiText.StringResource(R.string.category_mgmt_error_duplicate)
-    }
-
-    data object DeleteFailed : CategoryError {
-        override val message = UiText.StringResource(R.string.category_mgmt_error_delete_failed)
-    }
-
-    data object RestoreFailed : CategoryError {
-        override val message = UiText.StringResource(R.string.category_mgmt_error_restore_failed)
-    }
+    data object LoadFailed : CategoryError
+    data object AddFailed : CategoryError
+    data object DuplicateName : CategoryError
+    data object DeleteFailed : CategoryError
+    data object RestoreFailed : CategoryError
 }
 
 data class CategoryManagementUiState(
@@ -81,9 +62,9 @@ class CategoryManagementViewModel(
     private val _events = Channel<CategoryUiEvent>(Channel.BUFFERED)
     val events: Flow<CategoryUiEvent> = _events.receiveAsFlow()
 
-    private val undoStack = ArrayDeque<DeletedCategorySnapshot>()
+    private val undoStack = MutableStateFlow<List<DeletedCategorySnapshot>>(emptyList())
     private val dbMutex = Mutex()
-    private val undoDismissGeneration = AtomicLong(0L)
+    private val undoDismissGeneration = MutableStateFlow(0L)
 
     init {
         viewModelScope.launch {
@@ -147,16 +128,14 @@ class CategoryManagementViewModel(
     }
 
     fun deleteCustomCategory(categoryId: String) {
-        val startGeneration = undoDismissGeneration.get()
+        val startGeneration = undoDismissGeneration.value
         viewModelScope.launch {
             dbMutex.withLock {
                 try {
                     val snapshot = repository.deleteCustomCategory(categoryId) ?: return@withLock
                     val tracked = clearMatchingFilter(snapshot)
-                    if (undoDismissGeneration.get() == startGeneration) {
-                        synchronized(undoStack) {
-                            undoStack.addLast(tracked)
-                        }
+                    if (undoDismissGeneration.value == startGeneration) {
+                        undoStack.update { it + tracked }
                         _uiState.update { it.copy(error = null, canUndo = true) }
                         _events.trySend(
                             CategoryUiEvent.ShowUndoSnackbar(
@@ -177,16 +156,14 @@ class CategoryManagementViewModel(
     }
 
     fun deleteAllCustomCategories() {
-        val startGeneration = undoDismissGeneration.get()
+        val startGeneration = undoDismissGeneration.value
         viewModelScope.launch {
             dbMutex.withLock {
                 try {
                     val snapshot = repository.deleteAllCustomCategories() ?: return@withLock
                     val tracked = clearMatchingFilter(snapshot)
-                    if (undoDismissGeneration.get() == startGeneration) {
-                        synchronized(undoStack) {
-                            undoStack.addLast(tracked)
-                        }
+                    if (undoDismissGeneration.value == startGeneration) {
+                        undoStack.update { it + tracked }
                         _uiState.update { it.copy(error = null, canUndo = true) }
                         _events.trySend(
                             CategoryUiEvent.ShowUndoSnackbar(
@@ -207,24 +184,24 @@ class CategoryManagementViewModel(
     }
 
     fun undoDelete() {
-        val hasPending = synchronized(undoStack) { undoStack.isNotEmpty() }
-        if (!hasPending) return
+        if (undoStack.value.isEmpty()) return
 
         viewModelScope.launch {
             dbMutex.withLock {
-                val snapshot = synchronized(undoStack) { undoStack.lastOrNull() } ?: return@withLock
-                val startGeneration = undoDismissGeneration.get()
+                val snapshot = undoStack.value.lastOrNull() ?: return@withLock
+                val startGeneration = undoDismissGeneration.value
                 try {
                     val idMapping = repository.restoreDeletedCategories(snapshot)
                     snapshot.previousFilterState?.let { previousFilter ->
                         listPreferences.setFilterState(mapRestoredFilter(previousFilter, snapshot, idMapping))
                     }
-                    val nextSnapshot = synchronized(undoStack) {
-                        undoStack.remove(snapshot)
-                        undoStack.lastOrNull()
+                    val remaining = undoStack.updateAndGet { stack ->
+                        val index = stack.lastIndexOf(snapshot)
+                        if (index < 0) stack else stack.toMutableList().apply { removeAt(index) }
                     }
+                    val nextSnapshot = remaining.lastOrNull()
                     _uiState.update { it.copy(error = null, canUndo = nextSnapshot != null) }
-                    if (nextSnapshot != null && undoDismissGeneration.get() == startGeneration) {
+                    if (nextSnapshot != null && undoDismissGeneration.value == startGeneration) {
                         _events.trySend(
                             CategoryUiEvent.ShowUndoSnackbar(
                                 label = if (nextSnapshot.isDeleteAll) "" else nextSnapshot.entries.first().category.name,
@@ -242,10 +219,8 @@ class CategoryManagementViewModel(
     }
 
     fun dismissUndoSnackbar() {
-        undoDismissGeneration.incrementAndGet()
-        synchronized(undoStack) {
-            undoStack.clear()
-        }
+        undoDismissGeneration.update { it + 1L }
+        undoStack.value = emptyList()
         _uiState.update { it.copy(canUndo = false) }
     }
 
@@ -265,9 +240,9 @@ class CategoryManagementViewModel(
         idMapping[previousCategory]?.let { mappedId ->
             return previousFilter.copy(category = mappedId)
         }
-        val previousLower = previousCategory.trim().lowercase(Locale.ROOT)
+        val previousLower = previousCategory.trim().lowercase()
         val matchedEntry = snapshot.entries.firstOrNull {
-            it.category.name.trim().lowercase(Locale.ROOT) == previousLower
+            it.category.name.trim().lowercase() == previousLower
         }
         val nameMappedId = matchedEntry?.let { idMapping[it.category.id] }
         return if (nameMappedId != null) {
@@ -280,12 +255,12 @@ class CategoryManagementViewModel(
     private suspend fun clearMatchingFilter(snapshot: DeletedCategorySnapshot): DeletedCategorySnapshot {
         val currentFilter = listPreferences.filterStateFlow.first()
         val deletedIds = snapshot.entries.map { it.category.id }.toSet()
-        val deletedNamesLower = snapshot.entries.map { it.category.name.lowercase(Locale.ROOT) }.toSet()
+        val deletedNamesLower = snapshot.entries.map { it.category.name.lowercase() }.toSet()
         val currentCategory = currentFilter.category
         val matchesDeleted = currentFilter.option == FilterOption.CATEGORY &&
             currentCategory != null &&
             (currentCategory in deletedIds ||
-                currentCategory.lowercase(Locale.ROOT) in deletedNamesLower)
+                currentCategory.lowercase() in deletedNamesLower)
         return if (matchesDeleted) {
             listPreferences.setFilterState(FilterState())
             snapshot.copy(previousFilterState = currentFilter)

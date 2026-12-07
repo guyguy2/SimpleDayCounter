@@ -17,6 +17,7 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.ui.screens.EventUi
 import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.dayLabelFor
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -24,7 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 /**
  * Verifies two-stage swipe-to-delete reveal behavior (Wave 6 UX-21):
@@ -45,7 +45,7 @@ class SwipeToDeleteItemInstrumentedTest {
         name = name,
         categoryId = DEFAULT_CATEGORY_ID,
         categoryName = "Personal",
-        targetDate = LocalDate.of(2026, 6, 20),
+        targetDate = LocalDate(2026, 6, 20),
         daysLeft = 5,
         dayLabel = dayLabelFor(5),
         emoji = "",

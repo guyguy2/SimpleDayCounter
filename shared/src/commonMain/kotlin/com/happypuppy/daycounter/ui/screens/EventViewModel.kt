@@ -11,6 +11,7 @@ import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.ItemRepository
 import com.happypuppy.daycounter.data.preferences.EventListPreferences
 import com.happypuppy.daycounter.data.preferences.InMemoryEventListPreferences
+import com.happypuppy.daycounter.util.currentLocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,12 +23,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.Clock
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 
 sealed interface MainUiEvent {
     data class ShowUndoSnackbar(val itemName: String) : MainUiEvent
@@ -48,7 +50,8 @@ class EventViewModel(
     private val repository: ItemRepository,
     private val categoryRepository: CategoryRepository,
     private val listPreferences: EventListPreferences = InMemoryEventListPreferences(),
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = Clock.System,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val midnightTicks: Flow<LocalDate> = emptyFlow()
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MainScreenUiState(isLoading = true))
@@ -59,10 +62,9 @@ class EventViewModel(
 
     private val _rawItems = MutableStateFlow<List<Item>?>(null)
     private val _categories = MutableStateFlow(DEFAULT_CATEGORIES)
-    private val _today = MutableStateFlow(LocalDate.now(clock))
+    private val _today = MutableStateFlow(currentLocalDate(clock, timeZone()))
     private val _undoOverlay = MutableStateFlow(UndoUiOverlay())
 
-    private val undoStack = ArrayDeque<Item>()
     private val dbMutex = Mutex()
 
     init {
@@ -198,7 +200,7 @@ class EventViewModel(
     }
 
     fun refreshToday() {
-        _today.value = LocalDate.now(clock)
+        _today.value = currentLocalDate(clock, timeZone())
     }
 
     fun itemById(id: Int): Item? =
@@ -246,8 +248,8 @@ class EventViewModel(
                     Item(
                         name = name,
                         categoryId = validCategoryId,
-                        targetDate = targetDate.toKotlinLocalDate(),
-                        createdAt = clock.millis(),
+                        targetDate = targetDate,
+                        createdAt = clock.now().toEpochMilliseconds(),
                         emoji = emoji,
                         repeatsYearly = repeatsYearly
                     )
@@ -287,13 +289,10 @@ class EventViewModel(
         if (item.id in _undoOverlay.value.pendingDeletedIds) return
         if (_rawItems.value?.none { it.id == item.id } == true) return
 
-        synchronized(undoStack) {
-            undoStack.addLast(item)
-        }
         _undoOverlay.update { overlay ->
             overlay.copy(
-                pendingDeletedIds = overlay.pendingDeletedIds + item.id,
-                canUndo = true
+                undoStack = overlay.undoStack + item,
+                pendingDeletedIds = overlay.pendingDeletedIds + item.id
             )
         }
         _uiState.update { it.copy(error = null) }
@@ -306,14 +305,10 @@ class EventViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    val hasUndo = synchronized(undoStack) {
-                        undoStack.remove(item)
-                        undoStack.isNotEmpty()
-                    }
                     _undoOverlay.update { overlay ->
                         overlay.copy(
-                            pendingDeletedIds = overlay.pendingDeletedIds - item.id,
-                            canUndo = hasUndo
+                            undoStack = overlay.undoStack.removeLastMatching(item),
+                            pendingDeletedIds = overlay.pendingDeletedIds - item.id
                         )
                     }
                     _uiState.update { it.copy(error = EventError.DeleteFailed) }
@@ -323,29 +318,24 @@ class EventViewModel(
     }
 
     fun undoDelete() {
-        val hasPending = synchronized(undoStack) { undoStack.isNotEmpty() }
-        if (!hasPending) return
+        if (_undoOverlay.value.undoStack.isEmpty()) return
 
         viewModelScope.launch {
             dbMutex.withLock {
-                val item = synchronized(undoStack) { undoStack.lastOrNull() } ?: return@withLock
+                val item = _undoOverlay.value.undoStack.lastOrNull() ?: return@withLock
                 try {
                     repository.insertItem(item)
-                    val previous = synchronized(undoStack) {
-                        undoStack.remove(item)
-                        undoStack.lastOrNull()
-                    }
-                    _undoOverlay.update { overlay ->
+                    val updatedOverlay = _undoOverlay.updateAndGet { overlay ->
                         val nextVersion = (overlay.restoreVersions[item.id] ?: 0) + 1
                         overlay.copy(
+                            undoStack = overlay.undoStack.removeLastMatching(item),
                             pendingDeletedIds = overlay.pendingDeletedIds - item.id,
-                            restoreVersions = overlay.restoreVersions + (item.id to nextVersion),
-                            canUndo = previous != null
+                            restoreVersions = overlay.restoreVersions + (item.id to nextVersion)
                         )
                     }
                     _uiState.update { it.copy(error = null) }
-                    previous?.let {
-                        _events.trySend(MainUiEvent.ShowUndoSnackbar(it.name))
+                    updatedOverlay.undoStack.lastOrNull()?.let { previous ->
+                        _events.trySend(MainUiEvent.ShowUndoSnackbar(previous.name))
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -357,21 +347,26 @@ class EventViewModel(
     }
 
     fun dismissUndoSnackbar() {
-        synchronized(undoStack) {
-            undoStack.clear()
-        }
-        _undoOverlay.update { it.copy(canUndo = false) }
+        _undoOverlay.update { it.copy(undoStack = emptyList()) }
     }
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
 
+    private fun List<Item>.removeLastMatching(target: Item): List<Item> {
+        val index = lastIndexOf(target)
+        if (index < 0) return this
+        return toMutableList().apply { removeAt(index) }
+    }
+
     private data class UndoUiOverlay(
+        val undoStack: List<Item> = emptyList(),
         val pendingDeletedIds: Set<Int> = emptySet(),
-        val restoreVersions: Map<Int, Int> = emptyMap(),
-        val canUndo: Boolean = false
-    )
+        val restoreVersions: Map<Int, Int> = emptyMap()
+    ) {
+        val canUndo: Boolean get() = undoStack.isNotEmpty()
+    }
 
     private data class CombinedEvents(
         val events: List<EventUi>,

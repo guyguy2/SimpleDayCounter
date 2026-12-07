@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.happypuppy.daycounter.R
+import kotlinx.datetime.toJavaLocalDate
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -38,6 +39,9 @@ fun formatDate(date: LocalDate, format: DateFormat, locale: Locale = Locale.getD
     }
     return formatter.format(date)
 }
+
+fun formatDate(date: kotlinx.datetime.LocalDate, format: DateFormat, locale: Locale = Locale.getDefault()): String =
+    formatDate(date.toJavaLocalDate(), format, locale)
 
 fun formatDate(date: Date, format: DateFormat, locale: Locale = Locale.getDefault()): String {
     val localDate = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()

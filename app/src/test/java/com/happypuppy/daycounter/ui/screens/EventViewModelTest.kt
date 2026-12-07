@@ -17,8 +17,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.LocalDate as KLocalDate
-import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,11 +30,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventViewModelTest {
@@ -66,7 +65,7 @@ class EventViewModelTest {
         id = id,
         name = name,
         categoryId = categoryId,
-        targetDate = KLocalDate(2026, 11, 14),
+        targetDate = LocalDate(2026, 11, 14),
         emoji = emoji
     )
 
@@ -75,7 +74,7 @@ class EventViewModelTest {
         val viewModel = EventViewModel(repository, categoryRepository)
         advanceUntilIdle()
 
-        val target = LocalDate.of(2027, 1, 15)
+        val target = LocalDate(2027, 1, 15)
         viewModel.saveItem(name = "Vacation", categoryId = DEFAULT_CATEGORY_ID, targetDate = target, emoji = "\u2708\uFE0F")
         advanceUntilIdle()
 
@@ -255,7 +254,7 @@ class EventViewModelTest {
         advanceUntilIdle()
 
         dao.insertError = IOException("Insert failed")
-        viewModel.saveItem("New", WORK_CATEGORY_ID, LocalDate.of(2026, 6, 15))
+        viewModel.saveItem("New", WORK_CATEGORY_ID, LocalDate(2026, 6, 15))
         advanceUntilIdle()
         assertEquals(EventError.SaveFailed, viewModel.uiState.value.error)
 
@@ -289,19 +288,23 @@ class EventViewModelTest {
 
     @Test
     fun `midnightTicks updates daysLeft, dayLabel, and date-based filters across midnight`() = runTest(dispatcher) {
-        val zone = ZoneId.of("UTC")
-        var currentInstant = ZonedDateTime.of(2026, 6, 15, 23, 59, 0, 0, zone).toInstant()
-        val fakeClock = object : Clock() {
-            override fun getZone(): ZoneId = zone
-            override fun withZone(zone: ZoneId): Clock = this
-            override fun instant(): Instant = currentInstant
+        val zone = TimeZone.UTC
+        var currentInstant = LocalDateTime(2026, 6, 15, 23, 59, 0).toInstant(zone)
+        val fakeClock = object : Clock {
+            override fun now(): Instant = currentInstant
         }
         val midnightTicks = MutableSharedFlow<LocalDate>()
 
-        val targetDate = LocalDate.of(2026, 6, 16)
-        dao.insertItem(Item(id = 1, name = "Midnight Event", categoryId = WORK_CATEGORY_ID, targetDate = targetDate.toKotlinLocalDate()))
+        val targetDate = LocalDate(2026, 6, 16)
+        dao.insertItem(Item(id = 1, name = "Midnight Event", categoryId = WORK_CATEGORY_ID, targetDate = targetDate))
 
-        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock, midnightTicks = midnightTicks)
+        val viewModel = EventViewModel(
+            repository,
+            categoryRepository,
+            clock = fakeClock,
+            timeZone = { zone },
+            midnightTicks = midnightTicks
+        )
         advanceUntilIdle()
 
         val beforeMidnight = viewModel.uiState.value.events.single()
@@ -313,8 +316,8 @@ class EventViewModelTest {
         viewModel.setFilterState(FilterState(FilterOption.TODAY))
         assertTrue(viewModel.uiState.value.events.isEmpty())
 
-        currentInstant = ZonedDateTime.of(2026, 6, 16, 0, 0, 1, 0, zone).toInstant()
-        midnightTicks.emit(LocalDate.of(2026, 6, 16))
+        currentInstant = LocalDateTime(2026, 6, 16, 0, 0, 1).toInstant(zone)
+        midnightTicks.emit(LocalDate(2026, 6, 16))
         runCurrent()
 
         assertEquals(1, viewModel.uiState.value.events.size)
@@ -322,7 +325,7 @@ class EventViewModelTest {
         assertEquals(0, onTargetDay.daysLeft)
         assertEquals(DayLabel.Today, onTargetDay.dayLabel)
 
-        currentInstant = ZonedDateTime.of(2026, 6, 17, 9, 0, 0, 0, zone).toInstant()
+        currentInstant = LocalDateTime(2026, 6, 17, 9, 0, 0).toInstant(zone)
         viewModel.refreshToday()
         runCurrent()
 
@@ -335,12 +338,10 @@ class EventViewModelTest {
 
     @Test
     fun `yearly repeating event computes next occurrence, years, and rolls at midnight`() = runTest(dispatcher) {
-        val zone = ZoneId.of("UTC")
-        var currentInstant = ZonedDateTime.of(2026, 6, 15, 23, 55, 0, 0, zone).toInstant()
-        val fakeClock = object : Clock() {
-            override fun getZone(): ZoneId = zone
-            override fun withZone(zone: ZoneId): Clock = this
-            override fun instant(): Instant = currentInstant
+        val zone = TimeZone.UTC
+        var currentInstant = LocalDateTime(2026, 6, 15, 23, 55, 0).toInstant(zone)
+        val fakeClock = object : Clock {
+            override fun now(): Instant = currentInstant
         }
         val midnightTicks = MutableSharedFlow<LocalDate>()
 
@@ -350,7 +351,7 @@ class EventViewModelTest {
                 id = 1,
                 name = "Birthday",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = KLocalDate(2021, 6, 15),
+                targetDate = LocalDate(2021, 6, 15),
                 repeatsYearly = true
             )
         )
@@ -360,32 +361,38 @@ class EventViewModelTest {
                 id = 2,
                 name = "Future Launch",
                 categoryId = WORK_CATEGORY_ID,
-                targetDate = KLocalDate(2027, 1, 10),
+                targetDate = LocalDate(2027, 1, 10),
                 repeatsYearly = true
             )
         )
 
-        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock, midnightTicks = midnightTicks)
+        val viewModel = EventViewModel(
+            repository,
+            categoryRepository,
+            clock = fakeClock,
+            timeZone = { zone },
+            midnightTicks = midnightTicks
+        )
         advanceUntilIdle()
 
         val birthdayToday = viewModel.uiState.value.events.first { it.id == 1 }
-        assertEquals(LocalDate.of(2026, 6, 15), birthdayToday.targetDate)
+        assertEquals(LocalDate(2026, 6, 15), birthdayToday.targetDate)
         assertEquals(0, birthdayToday.daysLeft)
         assertEquals(DayLabel.Today, birthdayToday.dayLabel)
         assertTrue(birthdayToday.repeatsYearly)
         assertEquals(5, birthdayToday.years)
 
         val futureEvent = viewModel.uiState.value.events.first { it.id == 2 }
-        assertEquals(LocalDate.of(2027, 1, 10), futureEvent.targetDate)
+        assertEquals(LocalDate(2027, 1, 10), futureEvent.targetDate)
         assertEquals(0, futureEvent.years)
 
         // Cross midnight into 2026-06-16 -> rolls to 2027-06-15 (364 days left, 6 years).
-        currentInstant = ZonedDateTime.of(2026, 6, 16, 0, 0, 1, 0, zone).toInstant()
-        midnightTicks.emit(LocalDate.of(2026, 6, 16))
+        currentInstant = LocalDateTime(2026, 6, 16, 0, 0, 1).toInstant(zone)
+        midnightTicks.emit(LocalDate(2026, 6, 16))
         runCurrent()
 
         val rolled = viewModel.uiState.value.events.first { it.id == 1 }
-        assertEquals(LocalDate.of(2027, 6, 15), rolled.targetDate)
+        assertEquals(LocalDate(2027, 6, 15), rolled.targetDate)
         assertEquals(364, rolled.daysLeft)
         assertEquals(DayLabel.Left(364), rolled.dayLabel)
         assertEquals(6, rolled.years)
@@ -393,8 +400,11 @@ class EventViewModelTest {
 
     @Test
     fun `yearly repeating events never match PAST filter and sort by next occurrence`() = runTest(dispatcher) {
-        val zone = ZoneId.of("UTC")
-        val fakeClock = Clock.fixed(ZonedDateTime.of(2026, 6, 15, 12, 0, 0, 0, zone).toInstant(), zone)
+        val zone = TimeZone.UTC
+        val fixedInstant = LocalDateTime(2026, 6, 15, 12, 0, 0).toInstant(zone)
+        val fakeClock = object : Clock {
+            override fun now(): Instant = fixedInstant
+        }
 
         // Original 2020-06-10 -> next occurrence 2027-06-10 (360 days left).
         dao.insertItem(
@@ -402,7 +412,7 @@ class EventViewModelTest {
                 id = 1,
                 name = "Anniversary",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = KLocalDate(2020, 6, 10),
+                targetDate = LocalDate(2020, 6, 10),
                 repeatsYearly = true
             )
         )
@@ -412,7 +422,7 @@ class EventViewModelTest {
                 id = 2,
                 name = "Summer Party",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = KLocalDate(2020, 7, 1),
+                targetDate = LocalDate(2020, 7, 1),
                 repeatsYearly = true
             )
         )
@@ -422,12 +432,12 @@ class EventViewModelTest {
                 id = 3,
                 name = "Past One-off",
                 categoryId = WORK_CATEGORY_ID,
-                targetDate = KLocalDate(2026, 6, 1),
+                targetDate = LocalDate(2026, 6, 1),
                 repeatsYearly = false
             )
         )
 
-        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock)
+        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock, timeZone = { zone })
         advanceUntilIdle()
 
         viewModel.setFilterState(FilterState(FilterOption.PAST))
@@ -452,15 +462,18 @@ class EventViewModelTest {
 
     @Test
     fun `saveItem, updateItem, and undoDelete preserve repeatsYearly flag`() = runTest(dispatcher) {
-        val zone = ZoneId.of("UTC")
-        val fakeClock = Clock.fixed(ZonedDateTime.of(2026, 6, 15, 12, 0, 0, 0, zone).toInstant(), zone)
-        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock)
+        val zone = TimeZone.UTC
+        val fixedInstant = LocalDateTime(2026, 6, 15, 12, 0, 0).toInstant(zone)
+        val fakeClock = object : Clock {
+            override fun now(): Instant = fixedInstant
+        }
+        val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock, timeZone = { zone })
         advanceUntilIdle()
 
         viewModel.saveItem(
             name = "Birthday",
             categoryId = DEFAULT_CATEGORY_ID,
-            targetDate = LocalDate.of(2000, 12, 1),
+            targetDate = LocalDate(2000, 12, 1),
             emoji = "\uD83C\uDF82",
             repeatsYearly = true
         )

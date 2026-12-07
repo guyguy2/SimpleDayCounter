@@ -9,10 +9,12 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.ui.screens.EventUi
 import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.dayLabelFor
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 /**
  * Characterization of the day count badge and the label under it (PLAN.md CQ-2, UX-7).
@@ -30,13 +32,13 @@ class EventCardDayLabelInstrumentedTest {
         repeatsYearly: Boolean = false,
         years: Int = 0
     ): EventUi {
-        val today = LocalDate.of(2026, 6, 15)
+        val today = LocalDate(2026, 6, 15)
         return EventUi(
             id = 1,
             name = "Sample event",
             categoryId = DEFAULT_CATEGORY_ID,
             categoryName = "Personal",
-            targetDate = today.plusDays(daysFromToday.toLong()),
+            targetDate = today.plus(daysFromToday, DateTimeUnit.DAY),
             daysLeft = daysFromToday,
             dayLabel = dayLabelFor(daysFromToday),
             emoji = "",

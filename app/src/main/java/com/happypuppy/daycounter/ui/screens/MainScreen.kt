@@ -95,9 +95,13 @@ import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.DayLabel
 import com.happypuppy.daycounter.util.vibrate
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toKotlinLocalDate
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import java.time.LocalDate
 
 internal const val MAIN_EVENT_LIST_TAG = "main_event_list"
 internal const val MAIN_EVENT_GRID_TAG = "main_event_grid"
@@ -243,7 +247,7 @@ fun MainScreen(
                         viewModel.saveItem(
                             name = addFormState.trimmedName,
                             categoryId = addFormState.selectedCategoryId,
-                            targetDate = addFormState.targetDate,
+                            targetDate = addFormState.targetDate.toKotlinLocalDate(),
                             emoji = addFormState.emoji,
                             repeatsYearly = addFormState.repeatsYearly
                         )
@@ -556,14 +560,14 @@ internal fun MainTopBarTitle() {
 }
 
 private fun previewEvents(): List<EventUi> {
-    val today = LocalDate.of(2026, 6, 15)
+    val today = LocalDate(2026, 6, 15)
     return listOf(
         EventUi(
             id = 1,
             name = "Vacation",
             categoryId = DEFAULT_CATEGORY_ID,
             categoryName = "Personal",
-            targetDate = today.plusDays(14),
+            targetDate = today.plus(14, DateTimeUnit.DAY),
             daysLeft = 14,
             dayLabel = DayLabel.Left(14),
             emoji = "\u2708\uFE0F",
@@ -585,7 +589,7 @@ private fun previewEvents(): List<EventUi> {
             name = "Tax Filing",
             categoryId = FINANCE_CATEGORY_ID,
             categoryName = "Finance",
-            targetDate = today.minusDays(3),
+            targetDate = today.minus(3, DateTimeUnit.DAY),
             daysLeft = -3,
             dayLabel = DayLabel.Past(3),
             emoji = "",

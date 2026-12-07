@@ -1,27 +1,20 @@
 package com.happypuppy.daycounter.di
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import com.happypuppy.daycounter.data.database.APP_DATABASE_NAME
 import com.happypuppy.daycounter.data.database.AppDatabase
-import com.happypuppy.daycounter.data.database.CategoryRepository
-import com.happypuppy.daycounter.data.database.ItemRepository
 import com.happypuppy.daycounter.data.database.MIGRATION_4_5
 import com.happypuppy.daycounter.data.database.MIGRATION_5_6
-import com.happypuppy.daycounter.data.database.asTransactionRunner
-import com.happypuppy.daycounter.data.preferences.CategoryMigrationPreferences
-import com.happypuppy.daycounter.data.preferences.DataStoreManager
-import com.happypuppy.daycounter.data.preferences.EventListPreferences
 import com.happypuppy.daycounter.data.preferences.dataStore
-import com.happypuppy.daycounter.ui.screens.CategoryManagementViewModel
-import com.happypuppy.daycounter.ui.screens.EventViewModel
-import com.happypuppy.daycounter.util.midnightDateFlow
 import org.koin.android.ext.koin.androidContext
-import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
-import java.time.Clock
 
-// Create a Koin module
+// Android Koin module providing platform-backed Room and DataStore plus shared KMP bindings.
 val appModule = module {
+    includes(sharedModule)
+
     // Room database with migration strategy
     single {
         Room.databaseBuilder(
@@ -36,45 +29,5 @@ val appModule = module {
             .build()
     }
 
-    // DAOs
-    single { get<AppDatabase>().itemDao() }
-    single { get<AppDatabase>().categoryDao() }
-
-    // Repositories
-    single { ItemRepository(get()) }
-    single {
-        val database = get<AppDatabase>()
-        val clock = get<Clock>()
-        CategoryRepository(
-            categoryDao = get(),
-            itemDao = get(),
-            migrationPreferences = get(),
-            transactionRunner = database.asTransactionRunner(),
-            nowMillis = { clock.millis() }
-        )
-    }
-
-    // Clock
-    single<Clock> { Clock.systemDefaultZone() }
-
-    // ViewModels
-    viewModel {
-        EventViewModel(
-            repository = get(),
-            categoryRepository = get(),
-            listPreferences = get(),
-            clock = get(),
-            midnightTicks = midnightDateFlow(get())
-        )
-    }
-    viewModel {
-        CategoryManagementViewModel(
-            repository = get(),
-            listPreferences = get()
-        )
-    }
-
-    single { DataStoreManager(androidContext().dataStore) }
-    single<EventListPreferences> { get<DataStoreManager>() }
-    single<CategoryMigrationPreferences> { get<DataStoreManager>() }
+    single<DataStore<Preferences>> { androidContext().dataStore }
 }

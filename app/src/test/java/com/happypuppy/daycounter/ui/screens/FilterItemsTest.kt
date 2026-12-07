@@ -3,35 +3,37 @@ package com.happypuppy.daycounter.ui.screens
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
-import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 /**
  * Unit tests for [filterItems], the pure filter helper.
  */
 class FilterItemsTest {
 
-    private val todayDate = LocalDate.of(2026, 6, 15)
+    private val todayDate = LocalDate(2026, 6, 15)
 
     private val past = Item(
         id = 1,
         name = "Past",
         categoryId = WORK_CATEGORY_ID,
-        targetDate = todayDate.minusDays(5).toKotlinLocalDate()
+        targetDate = todayDate.minus(5, DateTimeUnit.DAY)
     )
     private val today = Item(
         id = 2,
         name = "Today",
         categoryId = DEFAULT_CATEGORY_ID,
-        targetDate = todayDate.toKotlinLocalDate()
+        targetDate = todayDate
     )
     private val future = Item(
         id = 3,
         name = "Future",
         categoryId = WORK_CATEGORY_ID,
-        targetDate = todayDate.plusDays(10).toKotlinLocalDate()
+        targetDate = todayDate.plus(10, DateTimeUnit.DAY)
     )
     private val items = listOf(past, today, future)
 

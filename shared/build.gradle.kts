@@ -50,8 +50,10 @@ kotlin {
             api(libs.kotlinx.serialization.json)
             api(libs.androidx.datastore.preferences.core)
             api(libs.room.runtime)
+            api(libs.androidx.lifecycle.viewmodel)
             implementation(project.dependencies.platform(libs.koin.bom))
             api(libs.koin.core)
+            api(libs.koin.core.viewmodel)
         }
 
         iosMain.dependencies {
@@ -61,6 +63,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.turbine)
         }
 
         getByName("androidHostTest").dependencies {

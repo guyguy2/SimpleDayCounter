@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.ui.screens.EventError
+import com.happypuppy.daycounter.ui.screens.message
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

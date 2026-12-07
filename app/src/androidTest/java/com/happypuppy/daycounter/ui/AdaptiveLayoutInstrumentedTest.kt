@@ -37,12 +37,15 @@ import com.happypuppy.daycounter.ui.screens.MainScreenContent
 import com.happypuppy.daycounter.ui.screens.MainScreenUiState
 import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.dayLabelFor
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import kotlin.math.abs
 
 /**
@@ -58,12 +61,12 @@ class AdaptiveLayoutInstrumentedTest {
     val rule = createComposeRule()
 
     private fun sampleEvents(): List<EventUi> {
-        val today = LocalDate.of(2026, 6, 15)
+        val today = LocalDate(2026, 6, 15)
         return listOf(
-            EventUi(1, "Alpha", DEFAULT_CATEGORY_ID, "Personal", today.plusDays(10), 10, dayLabelFor(10), "", 4_000L),
-            EventUi(2, "Bravo", WORK_CATEGORY_ID, "Work", today.plusDays(5), 5, dayLabelFor(5), "", 3_000L),
+            EventUi(1, "Alpha", DEFAULT_CATEGORY_ID, "Personal", today.plus(10, DateTimeUnit.DAY), 10, dayLabelFor(10), "", 4_000L),
+            EventUi(2, "Bravo", WORK_CATEGORY_ID, "Work", today.plus(5, DateTimeUnit.DAY), 5, dayLabelFor(5), "", 3_000L),
             EventUi(3, "Charlie", HEALTH_CATEGORY_ID, "Health", today, 0, dayLabelFor(0), "", 2_000L),
-            EventUi(4, "Delta", FINANCE_CATEGORY_ID, "Finance", today.minusDays(2), -2, dayLabelFor(-2), "", 1_000L)
+            EventUi(4, "Delta", FINANCE_CATEGORY_ID, "Finance", today.minus(2, DateTimeUnit.DAY), -2, dayLabelFor(-2), "", 1_000L)
         )
     }
 

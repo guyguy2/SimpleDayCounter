@@ -31,12 +31,14 @@ import com.happypuppy.daycounter.ui.screens.EventUi
 import com.happypuppy.daycounter.ui.screens.MainTopBarTitle
 import com.happypuppy.daycounter.ui.theme.SimpleDayCounterTheme
 import com.happypuppy.daycounter.util.dayLabelFor
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import kotlin.math.ceil
 
 /**
@@ -56,7 +58,7 @@ class LargeFontInstrumentedTest {
         daysFromToday: Int,
         repeatsYearly: Boolean = false,
         years: Int = 0,
-        targetDate: LocalDate = LocalDate.of(2026, 6, 15).plusDays(daysFromToday.toLong())
+        targetDate: LocalDate = LocalDate(2026, 6, 15).plus(daysFromToday, DateTimeUnit.DAY)
     ): EventUi = EventUi(
         id = 1,
         name = name,
@@ -147,7 +149,7 @@ class LargeFontInstrumentedTest {
             daysFromToday = 365,
             repeatsYearly = true,
             years = 0,
-            targetDate = LocalDate.of(2027, 9, 28)
+            targetDate = LocalDate(2027, 9, 28)
         )
         rule.setContent {
             val density = LocalDensity.current
