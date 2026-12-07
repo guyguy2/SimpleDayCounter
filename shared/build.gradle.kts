@@ -64,7 +64,7 @@ kotlin {
             api(libs.compose.ui.tooling.preview)
             api(libs.compose.material.icons.extended)
             api(libs.compose.material3.adaptive)
-            implementation(project.dependencies.platform(libs.koin.bom))
+            api(project.dependencies.platform(libs.koin.bom))
             api(libs.koin.core)
             api(libs.koin.core.viewmodel)
             api(libs.koin.compose)
