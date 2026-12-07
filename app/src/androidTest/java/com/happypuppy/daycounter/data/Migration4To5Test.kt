@@ -16,6 +16,7 @@ import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.migration4To5
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -187,14 +187,14 @@ class Migration4To5Test {
 
             val items = roomDb.itemDao().getAllItems().first()
             assertEquals(1, items.size)
-            assertEquals(LocalDate.of(2026, 12, 25), items.single().targetDate)
+            assertEquals(LocalDate(2026, 12, 25), items.single().targetDate)
             assertEquals(travel.id, items.single().categoryId)
             assertFalse(items.single().repeatsYearly)
 
             val music = Category(id = "music-id", name = "Music", isDefault = false, createdAt = 999L)
             roomDb.categoryDao().insertCategory(music)
             roomDb.itemDao().insertItem(
-                Item(name = "Concert", categoryId = music.id, targetDate = LocalDate.of(2027, 5, 1))
+                Item(name = "Concert", categoryId = music.id, targetDate = LocalDate(2027, 5, 1))
             )
             assertEquals(2, roomDb.itemDao().getAllItems().first().size)
         } finally {

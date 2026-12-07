@@ -11,6 +11,7 @@ import com.happypuppy.daycounter.util.DayLabel
 import com.happypuppy.daycounter.util.calculateDaysLeft
 import com.happypuppy.daycounter.util.dayLabelFor
 import com.happypuppy.daycounter.util.nextYearlyOccurrence
+import kotlinx.datetime.toJavaLocalDate
 import java.time.LocalDate
 
 data class EventUi(
@@ -34,9 +35,10 @@ fun Item.toEventUi(
     restoreVersion: Int = 0
 ): EventUi {
     val resolvedCategory = categoriesById[categoryId] ?: DEFAULT_CATEGORIES.first()
-    val effectiveDate = if (repeatsYearly) nextYearlyOccurrence(targetDate, today) else targetDate
-    val years = if (repeatsYearly && targetDate.isBefore(today)) {
-        effectiveDate.year - targetDate.year
+    val itemTargetDate = targetDate.toJavaLocalDate()
+    val effectiveDate = if (repeatsYearly) nextYearlyOccurrence(itemTargetDate, today) else itemTargetDate
+    val years = if (repeatsYearly && itemTargetDate.isBefore(today)) {
+        effectiveDate.year - itemTargetDate.year
     } else {
         0
     }
@@ -50,7 +52,7 @@ fun Item.toEventUi(
         daysLeft = daysLeft,
         dayLabel = dayLabelFor(daysLeft),
         emoji = emoji,
-        createdAtMillis = createdAt.time,
+        createdAtMillis = createdAt,
         restoreVersion = restoreVersion,
         repeatsYearly = repeatsYearly,
         years = years
@@ -104,9 +106,9 @@ fun filterItems(
 ): List<Item> {
     return when (filterState.option) {
         FilterOption.ALL -> items
-        FilterOption.FUTURE -> items.filter { calculateDaysLeft(it.targetDate, today) > 0 }
-        FilterOption.TODAY -> items.filter { calculateDaysLeft(it.targetDate, today) == 0 }
-        FilterOption.PAST -> items.filter { calculateDaysLeft(it.targetDate, today) < 0 }
+        FilterOption.FUTURE -> items.filter { calculateDaysLeft(it.targetDate.toJavaLocalDate(), today) > 0 }
+        FilterOption.TODAY -> items.filter { calculateDaysLeft(it.targetDate.toJavaLocalDate(), today) == 0 }
+        FilterOption.PAST -> items.filter { calculateDaysLeft(it.targetDate.toJavaLocalDate(), today) < 0 }
         FilterOption.CATEGORY -> filterState.category?.let { categoryId ->
             items.filter { it.categoryId == categoryId }
         } ?: items // If category is null, show all items

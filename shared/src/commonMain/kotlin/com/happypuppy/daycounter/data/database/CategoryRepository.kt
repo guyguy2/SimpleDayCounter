@@ -9,11 +9,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Clock
-import java.util.Locale
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
-private fun String.normalizedCategoryKey(): String = trim().lowercase(Locale.ROOT)
+private fun String.normalizedCategoryKey(): String = trim().lowercase()
 
 interface TransactionRunner {
     suspend fun <T> run(block: suspend () -> T): T
@@ -65,6 +65,7 @@ sealed interface AddCategoryResult {
     data object Invalid : AddCategoryResult
 }
 
+@OptIn(ExperimentalUuidApi::class)
 class CategoryRepository(
     private val categoryDao: CategoryDao,
     private val itemDao: ItemDao,
@@ -72,8 +73,8 @@ class CategoryRepository(
     private val transactionRunner: TransactionRunner = object : TransactionRunner {
         override suspend fun <T> run(block: suspend () -> T): T = block()
     },
-    private val clock: Clock = Clock.systemDefaultZone(),
-    private val idGenerator: () -> String = { UUID.randomUUID().toString() }
+    private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val idGenerator: () -> String = { Uuid.random().toString() }
 ) {
     private val initMutex = Mutex()
 
@@ -105,7 +106,7 @@ class CategoryRepository(
                                 id = idGenerator(),
                                 name = trimmed,
                                 isDefault = false,
-                                createdAt = clock.millis()
+                                createdAt = nowMillis()
                             )
                             categoryDao.insertCategory(created)
                             existingByKey[key] = created
@@ -147,7 +148,7 @@ class CategoryRepository(
                     id = idGenerator(),
                     name = normalized,
                     isDefault = false,
-                    createdAt = clock.millis()
+                    createdAt = nowMillis()
                 )
                 categoryDao.insertCategory(category)
                 AddCategoryResult.Added(category)

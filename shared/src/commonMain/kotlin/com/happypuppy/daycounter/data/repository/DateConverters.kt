@@ -1,23 +1,13 @@
 package com.happypuppy.daycounter.data.repository
 
 import androidx.room.TypeConverter
-import java.time.LocalDate
-import java.util.Date
+import kotlinx.datetime.LocalDate
 
 /**
- * Type converters to allow Room to reference complex data types.
+ * Type converters to allow Room to persist ISO-8601 [LocalDate] strings identically across
+ * Android and iOS without altering the v6 schema wire format.
  */
 class DateConverters {
-    @TypeConverter
-    fun fromTimestamp(value: Long?): Date? {
-        return value?.let { Date(it) }
-    }
-
-    @TypeConverter
-    fun dateToTimestamp(date: Date?): Long? {
-        return date?.time
-    }
-
     @TypeConverter
     fun fromLocalDateString(value: String?): LocalDate? {
         return value?.let(LocalDate::parse)

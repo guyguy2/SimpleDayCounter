@@ -7,6 +7,7 @@ import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.ui.components.EventForm
 import com.happypuppy.daycounter.ui.components.EventFormState
+import kotlinx.datetime.toKotlinLocalDate
 
 /**
  * Thin wrapper delegating Edit Event sheet content to [EventForm] with hoisted form state.
@@ -34,7 +35,7 @@ fun EditEventScreen(
                     item.copy(
                         name = state.trimmedName,
                         categoryId = state.selectedCategoryId,
-                        targetDate = state.targetDate,
+                        targetDate = state.targetDate.toKotlinLocalDate(),
                         emoji = state.emoji,
                         repeatsYearly = state.repeatsYearly
                     )

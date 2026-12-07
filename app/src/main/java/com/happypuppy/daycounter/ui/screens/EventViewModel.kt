@@ -25,9 +25,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.Clock
 import java.time.LocalDate
-import java.util.Date
 
 sealed interface MainUiEvent {
     data class ShowUndoSnackbar(val itemName: String) : MainUiEvent
@@ -246,8 +246,8 @@ class EventViewModel(
                     Item(
                         name = name,
                         categoryId = validCategoryId,
-                        targetDate = targetDate,
-                        createdAt = Date.from(clock.instant()),
+                        targetDate = targetDate.toKotlinLocalDate(),
+                        createdAt = clock.millis(),
                         emoji = emoji,
                         repeatsYearly = repeatsYearly
                     )

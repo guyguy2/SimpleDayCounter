@@ -4,10 +4,9 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.FINANCE_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
-import java.util.Date
 
 class SortItemsTest {
 
@@ -15,22 +14,22 @@ class SortItemsTest {
         id = 1,
         name = "alpha",
         categoryId = WORK_CATEGORY_ID,
-        createdAt = Date(2_000L),
-        targetDate = LocalDate.of(2026, 6, 20)
+        createdAt = 2_000L,
+        targetDate = LocalDate(2026, 6, 20)
     )
     private val itemBravo = Item(
         id = 2,
         name = "Bravo",
         categoryId = FINANCE_CATEGORY_ID,
-        createdAt = Date(1_000L),
-        targetDate = LocalDate.of(2026, 6, 30)
+        createdAt = 1_000L,
+        targetDate = LocalDate(2026, 6, 30)
     )
     private val itemCharlie = Item(
         id = 3,
         name = "charlie",
         categoryId = DEFAULT_CATEGORY_ID,
-        createdAt = Date(3_000L),
-        targetDate = LocalDate.of(2026, 6, 10)
+        createdAt = 3_000L,
+        targetDate = LocalDate(2026, 6, 10)
     )
 
     private val sample = listOf(itemAlpha, itemBravo, itemCharlie)
@@ -88,15 +87,15 @@ class SortItemsTest {
             id = 10,
             name = "Same",
             categoryId = WORK_CATEGORY_ID,
-            createdAt = Date(1_000L),
-            targetDate = LocalDate.of(2026, 6, 5)
+            createdAt = 1_000L,
+            targetDate = LocalDate(2026, 6, 5)
         )
         val second = Item(
             id = 11,
             name = "same",
             categoryId = "work",
-            createdAt = Date(1_000L),
-            targetDate = LocalDate.of(2026, 6, 5)
+            createdAt = 1_000L,
+            targetDate = LocalDate(2026, 6, 5)
         )
         val input = listOf(first, second)
 

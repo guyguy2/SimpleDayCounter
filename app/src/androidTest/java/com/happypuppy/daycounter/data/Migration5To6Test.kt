@@ -12,13 +12,13 @@ import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class Migration5To6Test {
@@ -109,7 +109,7 @@ class Migration5To6Test {
                 Item(
                     name = "Anniversary",
                     categoryId = DEFAULT_CATEGORY_ID,
-                    targetDate = LocalDate.of(2020, 8, 15),
+                    targetDate = LocalDate(2020, 8, 15),
                     emoji = "\u2764\uFE0F",
                     repeatsYearly = true
                 )
@@ -118,7 +118,7 @@ class Migration5To6Test {
             assertEquals(2, all.size)
             val anniversary = all.first { it.name == "Anniversary" }
             assertTrue(anniversary.repeatsYearly)
-            assertEquals(LocalDate.of(2020, 8, 15), anniversary.targetDate)
+            assertEquals(LocalDate(2020, 8, 15), anniversary.targetDate)
             assertFalse(all.first { it.name == "One-off" }.repeatsYearly)
         } finally {
             roomDb.close()

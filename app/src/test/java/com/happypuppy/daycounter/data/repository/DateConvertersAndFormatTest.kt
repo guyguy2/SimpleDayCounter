@@ -3,6 +3,7 @@ package com.happypuppy.daycounter.data.repository
 import com.happypuppy.daycounter.data.preferences.AppTheme
 import com.happypuppy.daycounter.data.preferences.DateFormat
 import com.happypuppy.daycounter.data.preferences.formatDate
+import kotlinx.datetime.LocalDate as KLocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,27 +38,16 @@ class DateConvertersAndFormatTest {
 
     @Test
     fun `DateConverters handles null values`() {
-        assertNull(converters.fromTimestamp(null))
-        assertNull(converters.dateToTimestamp(null))
         assertNull(converters.fromLocalDateString(null))
         assertNull(converters.localDateToString(null))
     }
 
     @Test
-    fun `DateConverters round-trips epoch, positive, and negative timestamps`() {
-        for (ts in listOf(-86_400_000L, 0L, 1_700_000_000_000L)) {
-            val date = converters.fromTimestamp(ts)
-            assertEquals(Date(ts), date)
-            assertEquals(ts, converters.dateToTimestamp(date))
-        }
-    }
-
-    @Test
     fun `DateConverters round-trips ISO-8601 LocalDate strings`() {
         val samples = listOf(
-            LocalDate.of(1970, 1, 1) to "1970-01-01",
-            LocalDate.of(2024, 2, 29) to "2024-02-29",
-            LocalDate.of(2026, 12, 31) to "2026-12-31"
+            KLocalDate(1970, 1, 1) to "1970-01-01",
+            KLocalDate(2024, 2, 29) to "2024-02-29",
+            KLocalDate(2026, 12, 31) to "2026-12-31"
         )
         for ((date, iso) in samples) {
             assertEquals(iso, converters.localDateToString(date))

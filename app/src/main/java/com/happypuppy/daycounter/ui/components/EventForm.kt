@@ -75,6 +75,7 @@ import com.happypuppy.daycounter.util.localDateToUtcPickerMillis
 import com.happypuppy.daycounter.util.utcPickerMillisToLocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.datetime.toJavaLocalDate
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -153,7 +154,7 @@ data class EventFormState(
         fun fromItem(item: Item): EventFormState = EventFormState(
             name = item.name,
             emoji = item.emoji,
-            targetDate = item.targetDate,
+            targetDate = item.targetDate.toJavaLocalDate(),
             selectedCategoryId = item.categoryId,
             repeatsYearly = item.repeatsYearly
         )

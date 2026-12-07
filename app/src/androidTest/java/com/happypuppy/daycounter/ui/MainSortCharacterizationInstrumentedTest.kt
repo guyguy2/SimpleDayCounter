@@ -23,6 +23,7 @@ import com.happypuppy.daycounter.ui.screens.FilterState
 import com.happypuppy.daycounter.ui.screens.SortOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.toKotlinLocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -31,7 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import java.time.LocalDate
-import java.util.Date
 
 /**
  * Characterization tests for all 8 [com.happypuppy.daycounter.ui.screens.SortOption] entries
@@ -83,24 +83,24 @@ class MainSortCharacterizationInstrumentedTest {
                 Item(
                     name = "Alpha",
                     categoryId = WORK_CATEGORY_ID,
-                    createdAt = Date(2_000L),
-                    targetDate = today.plusDays(10)
+                    createdAt = 2_000L,
+                    targetDate = today.plusDays(10).toKotlinLocalDate()
                 )
             )
             repository.insertItem(
                 Item(
                     name = "Bravo",
                     categoryId = FINANCE_CATEGORY_ID,
-                    createdAt = Date(1_000L),
-                    targetDate = today.plusDays(30)
+                    createdAt = 1_000L,
+                    targetDate = today.plusDays(30).toKotlinLocalDate()
                 )
             )
             repository.insertItem(
                 Item(
                     name = "Charlie",
                     categoryId = DEFAULT_CATEGORY_ID,
-                    createdAt = Date(3_000L),
-                    targetDate = today.plusDays(20)
+                    createdAt = 3_000L,
+                    targetDate = today.plusDays(20).toKotlinLocalDate()
                 )
             )
         }

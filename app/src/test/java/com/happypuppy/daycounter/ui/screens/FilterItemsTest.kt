@@ -3,6 +3,7 @@ package com.happypuppy.daycounter.ui.screens
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import kotlinx.datetime.toKotlinLocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -18,19 +19,19 @@ class FilterItemsTest {
         id = 1,
         name = "Past",
         categoryId = WORK_CATEGORY_ID,
-        targetDate = todayDate.minusDays(5)
+        targetDate = todayDate.minusDays(5).toKotlinLocalDate()
     )
     private val today = Item(
         id = 2,
         name = "Today",
         categoryId = DEFAULT_CATEGORY_ID,
-        targetDate = todayDate
+        targetDate = todayDate.toKotlinLocalDate()
     )
     private val future = Item(
         id = 3,
         name = "Future",
         categoryId = WORK_CATEGORY_ID,
-        targetDate = todayDate.plusDays(10)
+        targetDate = todayDate.plusDays(10).toKotlinLocalDate()
     )
     private val items = listOf(past, today, future)
 

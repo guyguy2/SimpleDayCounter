@@ -1,6 +1,7 @@
 package com.happypuppy.daycounter.data.database
 
 import androidx.room.ColumnInfo
+import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -12,11 +13,16 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
 import com.happypuppy.daycounter.data.repository.DateConverters
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
-import java.util.Date
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+
+const val APP_DATABASE_NAME = "app_database"
 
 @Entity(
     tableName = "items",
@@ -34,7 +40,7 @@ data class Item(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "category_id") val categoryId: String = DEFAULT_CATEGORY_ID,
-    @ColumnInfo(name = "created_at") val createdAt: Date = Date(),
+    @ColumnInfo(name = "created_at") val createdAt: Long = Clock.System.now().toEpochMilliseconds(),
     @ColumnInfo(name = "target_date") val targetDate: LocalDate,
     @ColumnInfo(name = "emoji") val emoji: String = "",
     @ColumnInfo(name = "repeats_yearly", defaultValue = "0") val repeatsYearly: Boolean = false
@@ -131,9 +137,29 @@ interface CategoryDao {
 
 @Database(entities = [Item::class, Category::class], version = 6, exportSchema = true)
 @TypeConverters(DateConverters::class)
+@ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun itemDao(): ItemDao
     abstract fun categoryDao(): CategoryDao
+}
+
+// Room KSP compiler generates the platform actuals for Android and iOS targets.
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}
+
+/**
+ * Multiplatform [TransactionRunner] backed by Room's KMP [useWriterConnection] +
+ * [immediateTransaction] API (works with both Android's framework SQLite and BundledSQLiteDriver).
+ */
+fun RoomDatabase.asTransactionRunner(): TransactionRunner = object : TransactionRunner {
+    override suspend fun <T> run(block: suspend () -> T): T =
+        useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                block()
+            }
+        }
 }
 
 class ItemRepository(private val itemDao: ItemDao) {

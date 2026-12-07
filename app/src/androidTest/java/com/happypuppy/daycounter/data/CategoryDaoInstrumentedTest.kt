@@ -3,7 +3,6 @@ package com.happypuppy.daycounter.data
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
-import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.happypuppy.daycounter.data.database.AddCategoryResult
@@ -18,10 +17,11 @@ import com.happypuppy.daycounter.data.database.HEALTH_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.InMemoryCategoryMigrationPreferences
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.ItemDao
-import com.happypuppy.daycounter.data.database.TransactionRunner
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import com.happypuppy.daycounter.data.database.asTransactionRunner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -31,7 +31,6 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class CategoryDaoInstrumentedTest {
@@ -50,9 +49,7 @@ class CategoryDaoInstrumentedTest {
         repository = CategoryRepository(
             categoryDao = categoryDao,
             itemDao = itemDao,
-            transactionRunner = object : TransactionRunner {
-                override suspend fun <T> run(block: suspend () -> T): T = db.withTransaction { block() }
-            }
+            transactionRunner = db.asTransactionRunner()
         )
         repository.ensureInitialized()
     }
@@ -78,8 +75,8 @@ class CategoryDaoInstrumentedTest {
     fun usageCountsReflectLinkedItems() = runBlocking {
         val travel = (repository.addCustomCategory("Travel") as AddCategoryResult.Added).category
         val books = (repository.addCustomCategory("Books") as AddCategoryResult.Added).category
-        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
-        itemDao.insertItem(Item(name = "Hotel", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 2)))
+        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
+        itemDao.insertItem(Item(name = "Hotel", categoryId = travel.id, targetDate = LocalDate(2026, 7, 2)))
 
         val counts = categoryDao.getCategoriesWithUsageCount().first().associate { it.category.id to it.eventCount }
         assertEquals(2, counts[travel.id])
@@ -90,7 +87,7 @@ class CategoryDaoInstrumentedTest {
     @Test
     fun deletingInUseCategoryDirectlyThrowsRestrictConstraintViolation() = runBlocking {
         val travel = (repository.addCustomCategory("Travel") as AddCategoryResult.Added).category
-        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
+        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
 
         try {
             categoryDao.deleteCustomCategoryById(travel.id)
@@ -110,15 +107,15 @@ class CategoryDaoInstrumentedTest {
     @Test
     fun repositoryDeleteAndRestoreIsTransactionalAndPreservesOnlyAffectedItems() = runBlocking {
         val travel = (repository.addCustomCategory("Travel") as AddCategoryResult.Added).category
-        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
-        itemDao.insertItem(Item(name = "Dentist", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate.of(2026, 7, 2)))
+        itemDao.insertItem(Item(name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
+        itemDao.insertItem(Item(name = "Dentist", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate(2026, 7, 2)))
 
         val snapshot = repository.deleteCustomCategory(travel.id)
         assertNotNull(snapshot)
         assertNull(categoryDao.getCategoryById(travel.id))
         assertTrue(itemDao.getAllItems().first().all { it.categoryId == DEFAULT_CATEGORY_ID })
 
-        itemDao.insertItem(Item(name = "Groceries", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate.of(2026, 7, 3)))
+        itemDao.insertItem(Item(name = "Groceries", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate(2026, 7, 3)))
         repository.restoreDeletedCategories(snapshot!!)
 
         val items = itemDao.getAllItems().first()
@@ -137,9 +134,7 @@ class CategoryDaoInstrumentedTest {
             categoryDao = categoryDao,
             itemDao = itemDao,
             migrationPreferences = prefs,
-            transactionRunner = object : TransactionRunner {
-                override suspend fun <T> run(block: suspend () -> T): T = db.withTransaction { block() }
-            }
+            transactionRunner = db.asTransactionRunner()
         )
         unicodeRepo.ensureInitialized()
 

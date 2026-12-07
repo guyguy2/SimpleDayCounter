@@ -4,7 +4,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import java.util.Locale
 
 const val DEFAULT_CATEGORY_ID = "personal"
 const val WORK_CATEGORY_ID = "work"
@@ -51,6 +50,6 @@ fun normalizeCategoryNameValue(raw: String): String =
         .filter { it.isNotEmpty() }
         .joinToString(" ") { word ->
             word.replaceFirstChar { ch ->
-                if (ch.isLowerCase()) ch.titlecase(Locale.getDefault()) else ch.toString()
+                if (ch.isLowerCase()) ch.titlecase() else ch.toString()
             }
         }

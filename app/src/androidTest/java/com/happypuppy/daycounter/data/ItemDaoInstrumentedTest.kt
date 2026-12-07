@@ -15,6 +15,7 @@ import com.happypuppy.daycounter.data.database.ItemDao
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,8 +23,6 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
-import java.util.Date
 
 /** Real Room (in-memory) coverage for the v6 ItemDao & foreign-key contract. */
 @RunWith(AndroidJUnit4::class)
@@ -52,12 +51,12 @@ class ItemDaoInstrumentedTest {
         createdAt: Long,
         id: Int = 0,
         categoryId: String = WORK_CATEGORY_ID,
-        targetDate: LocalDate = LocalDate.of(2027, 1, 15)
+        targetDate: LocalDate = LocalDate(2027, 1, 15)
     ) = Item(
         id = id,
         name = name,
         categoryId = categoryId,
-        createdAt = Date(createdAt),
+        createdAt = createdAt,
         targetDate = targetDate,
         emoji = "\u2764\uFE0F"
     )
@@ -91,12 +90,12 @@ class ItemDaoInstrumentedTest {
 
     @Test
     fun fieldsRoundTripIncludingEmojiLocalDateAndRepeatsYearly() = runBlocking {
-        val oneOff = item("trip", createdAt = 42, targetDate = LocalDate.of(2028, 2, 29))
+        val oneOff = item("trip", createdAt = 42, targetDate = LocalDate(2028, 2, 29))
         val repeating = Item(
             name = "birthday",
             categoryId = DEFAULT_CATEGORY_ID,
-            createdAt = Date(84),
-            targetDate = LocalDate.of(1995, 5, 10),
+            createdAt = 84L,
+            targetDate = LocalDate(1995, 5, 10),
             emoji = "\uD83C\uDF82",
             repeatsYearly = true
         )

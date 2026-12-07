@@ -5,8 +5,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     alias(libs.plugins.play.publisher)
 }
 
@@ -87,6 +85,10 @@ android {
         buildConfig = true
     }
 
+    sourceSets {
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+
     testOptions {
         unitTests {
             // Return default values (0 / null / false) from Android framework
@@ -114,10 +116,6 @@ tasks.withType<Test>().configureEach {
             languageVersion.set(JavaLanguageVersion.of(21))
         }
     )
-}
-
-room {
-    schemaDirectory("$projectDir/schemas")
 }
 
 // Local / CI policy gate: Google Play requires targetSdk >= 36 for phone/tablet releases (2026 floor).
@@ -161,7 +159,6 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
-    ksp(libs.room.compiler)
     implementation(libs.androidx.material.icons.extended)
 
 

@@ -5,6 +5,7 @@ import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
 import com.happypuppy.daycounter.util.isSingleGrapheme
+import kotlinx.datetime.toKotlinLocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -14,7 +15,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Date
 
 class EventFormStateTest {
 
@@ -145,8 +145,8 @@ class EventFormStateTest {
             id = 7,
             name = "Holiday",
             categoryId = "family-uuid",
-            createdAt = Date(1_000L),
-            targetDate = target,
+            createdAt = 1_000L,
+            targetDate = target.toKotlinLocalDate(),
             emoji = "\uD83C\uDF89",
             repeatsYearly = true
         )

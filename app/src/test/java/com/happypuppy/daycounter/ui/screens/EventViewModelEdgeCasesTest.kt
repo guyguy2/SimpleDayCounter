@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate as KLocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,7 +61,7 @@ class EventViewModelEdgeCasesTest {
     }
 
     private fun item(id: Int, name: String = "event-$id", categoryId: String = DEFAULT_CATEGORY_ID): Item =
-        Item(id = id, name = name, categoryId = categoryId, targetDate = LocalDate.of(2026, 11, 14))
+        Item(id = id, name = name, categoryId = categoryId, targetDate = KLocalDate(2026, 11, 14))
 
     @Test
     fun `undoDelete with nothing deleted is a no-op`() = runTest(dispatcher) {

@@ -6,6 +6,7 @@ import com.happypuppy.daycounter.ui.screens.FilterOption
 import com.happypuppy.daycounter.ui.screens.FilterState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -14,7 +15,6 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 
 class CategoryRepositoryTest {
@@ -45,7 +45,7 @@ class CategoryRepositoryTest {
             categoryDao = categoryDao,
             itemDao = itemDao,
             migrationPreferences = prefs,
-            clock = fixedClock,
+            nowMillis = { fixedClock.millis() },
             idGenerator = { "gen-${nextId++}" }
         )
 
@@ -116,9 +116,9 @@ class CategoryRepositoryTest {
             val repo = CategoryRepository(categoryDao, itemDao, idGenerator = { "cat-${nextId++}" })
             val travel = (repo.addCustomCategory("Travel") as AddCategoryResult.Added).category
 
-            itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
-            itemDao.insertItem(Item(id = 2, name = "Hotel", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 2)))
-            itemDao.insertItem(Item(id = 3, name = "Existing Personal", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate.of(2026, 7, 3)))
+            itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
+            itemDao.insertItem(Item(id = 2, name = "Hotel", categoryId = travel.id, targetDate = LocalDate(2026, 7, 2)))
+            itemDao.insertItem(Item(id = 3, name = "Existing Personal", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate(2026, 7, 3)))
 
             val snapshot = repo.deleteCustomCategory(travel.id)
             assertNotNull(snapshot)
@@ -127,7 +127,7 @@ class CategoryRepositoryTest {
             assertTrue(itemDao.currentItems.all { it.categoryId == DEFAULT_CATEGORY_ID })
 
             // Add another Personal item after deletion; Undo must NOT move it to Travel.
-            itemDao.insertItem(Item(id = 4, name = "New Personal", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate.of(2026, 7, 4)))
+            itemDao.insertItem(Item(id = 4, name = "New Personal", categoryId = DEFAULT_CATEGORY_ID, targetDate = LocalDate(2026, 7, 4)))
 
             repo.restoreDeletedCategories(snapshot)
 
@@ -148,9 +148,9 @@ class CategoryRepositoryTest {
             val travel = (repo.addCustomCategory("Travel") as AddCategoryResult.Added).category
             val books = (repo.addCustomCategory("Books") as AddCategoryResult.Added).category
 
-            itemDao.insertItem(Item(id = 10, name = "Trip", categoryId = travel.id, targetDate = LocalDate.of(2026, 8, 1)))
-            itemDao.insertItem(Item(id = 20, name = "Novel", categoryId = books.id, targetDate = LocalDate.of(2026, 8, 2)))
-            itemDao.insertItem(Item(id = 30, name = "Meeting", categoryId = WORK_CATEGORY_ID, targetDate = LocalDate.of(2026, 8, 3)))
+            itemDao.insertItem(Item(id = 10, name = "Trip", categoryId = travel.id, targetDate = LocalDate(2026, 8, 1)))
+            itemDao.insertItem(Item(id = 20, name = "Novel", categoryId = books.id, targetDate = LocalDate(2026, 8, 2)))
+            itemDao.insertItem(Item(id = 30, name = "Meeting", categoryId = WORK_CATEGORY_ID, targetDate = LocalDate(2026, 8, 3)))
 
             val snapshot = repo.deleteAllCustomCategories()
             assertNotNull(snapshot)
@@ -181,7 +181,7 @@ class CategoryRepositoryTest {
                 categoryDao = categoryDao,
                 itemDao = itemDao,
                 migrationPreferences = prefs,
-                clock = fixedClock,
+                nowMillis = { fixedClock.millis() },
                 idGenerator = { "cat-${nextId++}" }
             )
 
@@ -202,11 +202,11 @@ class CategoryRepositoryTest {
             var nextId = 1
             val repo = CategoryRepository(categoryDao, itemDao, idGenerator = { "cat-${nextId++}" })
             val oldTravel = (repo.addCustomCategory("Travel") as AddCategoryResult.Added).category
-            itemDao.insertItem(Item(id = 1, name = "Old Flight", categoryId = oldTravel.id, targetDate = LocalDate.of(2026, 7, 1)))
+            itemDao.insertItem(Item(id = 1, name = "Old Flight", categoryId = oldTravel.id, targetDate = LocalDate(2026, 7, 1)))
 
             val snapshot = repo.deleteCustomCategory(oldTravel.id)!!
             val newTravel = (repo.addCustomCategory("travel") as AddCategoryResult.Added).category
-            itemDao.insertItem(Item(id = 2, name = "New Flight", categoryId = newTravel.id, targetDate = LocalDate.of(2026, 7, 2)))
+            itemDao.insertItem(Item(id = 2, name = "New Flight", categoryId = newTravel.id, targetDate = LocalDate(2026, 7, 2)))
 
             val mapping = repo.restoreDeletedCategories(snapshot)
 

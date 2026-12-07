@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate as KLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,7 +66,7 @@ class EventViewModelTest {
         id = id,
         name = name,
         categoryId = categoryId,
-        targetDate = LocalDate.of(2026, 11, 14),
+        targetDate = KLocalDate(2026, 11, 14),
         emoji = emoji
     )
 
@@ -297,7 +299,7 @@ class EventViewModelTest {
         val midnightTicks = MutableSharedFlow<LocalDate>()
 
         val targetDate = LocalDate.of(2026, 6, 16)
-        dao.insertItem(Item(id = 1, name = "Midnight Event", categoryId = WORK_CATEGORY_ID, targetDate = targetDate))
+        dao.insertItem(Item(id = 1, name = "Midnight Event", categoryId = WORK_CATEGORY_ID, targetDate = targetDate.toKotlinLocalDate()))
 
         val viewModel = EventViewModel(repository, categoryRepository, clock = fakeClock, midnightTicks = midnightTicks)
         advanceUntilIdle()
@@ -348,7 +350,7 @@ class EventViewModelTest {
                 id = 1,
                 name = "Birthday",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = LocalDate.of(2021, 6, 15),
+                targetDate = KLocalDate(2021, 6, 15),
                 repeatsYearly = true
             )
         )
@@ -358,7 +360,7 @@ class EventViewModelTest {
                 id = 2,
                 name = "Future Launch",
                 categoryId = WORK_CATEGORY_ID,
-                targetDate = LocalDate.of(2027, 1, 10),
+                targetDate = KLocalDate(2027, 1, 10),
                 repeatsYearly = true
             )
         )
@@ -400,7 +402,7 @@ class EventViewModelTest {
                 id = 1,
                 name = "Anniversary",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = LocalDate.of(2020, 6, 10),
+                targetDate = KLocalDate(2020, 6, 10),
                 repeatsYearly = true
             )
         )
@@ -410,7 +412,7 @@ class EventViewModelTest {
                 id = 2,
                 name = "Summer Party",
                 categoryId = DEFAULT_CATEGORY_ID,
-                targetDate = LocalDate.of(2020, 7, 1),
+                targetDate = KLocalDate(2020, 7, 1),
                 repeatsYearly = true
             )
         )
@@ -420,7 +422,7 @@ class EventViewModelTest {
                 id = 3,
                 name = "Past One-off",
                 categoryId = WORK_CATEGORY_ID,
-                targetDate = LocalDate.of(2026, 6, 1),
+                targetDate = KLocalDate(2026, 6, 1),
                 repeatsYearly = false
             )
         )

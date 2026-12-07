@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoryManagementViewModelTest {
@@ -62,8 +62,8 @@ class CategoryManagementViewModelTest {
 
         val travel = viewModel.addCustomCategory("Travel")!!
         val books = viewModel.addCustomCategory("Books")!!
-        itemDao.insertItem(Item(id = 1, name = "Trip 1", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
-        itemDao.insertItem(Item(id = 2, name = "Trip 2", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 2)))
+        itemDao.insertItem(Item(id = 1, name = "Trip 1", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
+        itemDao.insertItem(Item(id = 2, name = "Trip 2", categoryId = travel.id, targetDate = LocalDate(2026, 7, 2)))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -81,7 +81,7 @@ class CategoryManagementViewModelTest {
             advanceUntilIdle()
 
             val travel = viewModel.addCustomCategory("Travel")!!
-            itemDao.insertItem(Item(id = 1, name = "Trip", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
+            itemDao.insertItem(Item(id = 1, name = "Trip", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
             listPreferences.setFilterState(FilterState(FilterOption.CATEGORY, travel.id))
             advanceUntilIdle()
 
@@ -113,8 +113,8 @@ class CategoryManagementViewModelTest {
 
         val travel = viewModel.addCustomCategory("Travel")!!
         val music = viewModel.addCustomCategory("Music")!!
-        itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
-        itemDao.insertItem(Item(id = 2, name = "Concert", categoryId = music.id, targetDate = LocalDate.of(2026, 7, 2)))
+        itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
+        itemDao.insertItem(Item(id = 2, name = "Concert", categoryId = music.id, targetDate = LocalDate(2026, 7, 2)))
         advanceUntilIdle()
 
         viewModel.events.test {
@@ -141,7 +141,7 @@ class CategoryManagementViewModelTest {
         advanceUntilIdle()
 
         val travel = viewModel.addCustomCategory("Travel")!!
-        itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
+        itemDao.insertItem(Item(id = 1, name = "Flight", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
         advanceUntilIdle()
 
         viewModel.deleteCustomCategory(travel.id)
@@ -196,7 +196,7 @@ class CategoryManagementViewModelTest {
             advanceUntilIdle()
 
             val travel = viewModel.addCustomCategory("Travel")!!
-            itemDao.insertItem(Item(id = 1, name = "Trip", categoryId = travel.id, targetDate = LocalDate.of(2026, 7, 1)))
+            itemDao.insertItem(Item(id = 1, name = "Trip", categoryId = travel.id, targetDate = LocalDate(2026, 7, 1)))
             viewModel.deleteCustomCategory(travel.id)
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.canUndo)
@@ -255,7 +255,7 @@ class CategoryManagementViewModelTest {
             advanceUntilIdle()
 
             val oldTravel = viewModel.addCustomCategory("Travel")!!
-            itemDao.insertItem(Item(id = 1, name = "Old Trip", categoryId = oldTravel.id, targetDate = LocalDate.of(2026, 7, 1)))
+            itemDao.insertItem(Item(id = 1, name = "Old Trip", categoryId = oldTravel.id, targetDate = LocalDate(2026, 7, 1)))
             listPreferences.setFilterState(FilterState(FilterOption.CATEGORY, oldTravel.id))
             advanceUntilIdle()
 
@@ -264,7 +264,7 @@ class CategoryManagementViewModelTest {
             assertEquals(FilterState(FilterOption.ALL, null), listPreferences.filterStateFlow.first())
 
             val newTravel = viewModel.addCustomCategory("Travel")!!
-            itemDao.insertItem(Item(id = 2, name = "New Trip", categoryId = newTravel.id, targetDate = LocalDate.of(2026, 7, 2)))
+            itemDao.insertItem(Item(id = 2, name = "New Trip", categoryId = newTravel.id, targetDate = LocalDate(2026, 7, 2)))
             advanceUntilIdle()
 
             viewModel.undoDelete()

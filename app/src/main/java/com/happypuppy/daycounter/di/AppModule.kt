@@ -1,13 +1,13 @@
 package com.happypuppy.daycounter.di
 
 import androidx.room.Room
-import androidx.room.withTransaction
+import com.happypuppy.daycounter.data.database.APP_DATABASE_NAME
 import com.happypuppy.daycounter.data.database.AppDatabase
 import com.happypuppy.daycounter.data.database.CategoryRepository
 import com.happypuppy.daycounter.data.database.ItemRepository
 import com.happypuppy.daycounter.data.database.MIGRATION_4_5
 import com.happypuppy.daycounter.data.database.MIGRATION_5_6
-import com.happypuppy.daycounter.data.database.TransactionRunner
+import com.happypuppy.daycounter.data.database.asTransactionRunner
 import com.happypuppy.daycounter.data.preferences.CategoryMigrationPreferences
 import com.happypuppy.daycounter.data.preferences.DataStoreManager
 import com.happypuppy.daycounter.data.preferences.EventListPreferences
@@ -27,7 +27,7 @@ val appModule = module {
         Room.databaseBuilder(
             androidContext(),
             AppDatabase::class.java,
-            "app_database"
+            APP_DATABASE_NAME
         )
             .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
             // Allow destructive upgrade only from legacy pre-v4 dev schemas;
@@ -44,14 +44,13 @@ val appModule = module {
     single { ItemRepository(get()) }
     single {
         val database = get<AppDatabase>()
+        val clock = get<Clock>()
         CategoryRepository(
             categoryDao = get(),
             itemDao = get(),
             migrationPreferences = get(),
-            transactionRunner = object : TransactionRunner {
-                override suspend fun <T> run(block: suspend () -> T): T = database.withTransaction { block() }
-            },
-            clock = get()
+            transactionRunner = database.asTransactionRunner(),
+            nowMillis = { clock.millis() }
         )
     }
 
