@@ -11,6 +11,12 @@ final class PersistenceSmokeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+
+        // 0. Verify top app bar title renders cleanly.
+        let appTitle = app.staticTexts["Simple Day Counter"]
+        XCTAssertTrue(appTitle.waitForExistence(timeout: 10), "Expected Simple Day Counter title in top bar")
+
         // 1. Open Add Event form (from empty-state CTA or FAB).
         let emptyCta = app.buttons["Add Your First Event"]
         let addFab = app.buttons["Add event"]
@@ -21,34 +27,45 @@ final class PersistenceSmokeUITests: XCTestCase {
             addFab.tap()
         }
 
+        // Verify adaptive container matches device class (Dialog on iPad >= 600dp, BottomSheet on iPhone).
+        let formContainer = isPad
+            ? app.otherElements["adaptive_event_form_dialog"]
+            : app.otherElements["adaptive_event_form_sheet"]
+        XCTAssertTrue(
+            formContainer.waitForExistence(timeout: 10),
+            isPad ? "Expected adaptive_event_form_dialog on iPad" : "Expected adaptive_event_form_sheet on iPhone"
+        )
+
         // 2. Enter event title, pick "+1 week" date shortcut, and save to Room DB.
-        let eventTitle = "iOS Pilot Launch"
+        let eventTitle = isPad ? "iPad Universal Launch" : "iOS Pilot Launch"
         let titleField = app.textViews["Event Name"]
         XCTAssertTrue(titleField.waitForExistence(timeout: 10), "Expected Event Name text view")
         titleField.tap()
         titleField.typeText(eventTitle)
 
-        // Tap a celebration emoji chip and "+1 week" quick-date chip so the persisted card is rich.
-        let celebrationEmoji = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "Celebration emoji")
-        ).firstMatch
-        if celebrationEmoji.waitForExistence(timeout: 2) && celebrationEmoji.isHittable {
-            celebrationEmoji.tap()
+        // Dismiss software keyboard via Done/return key when shown, keeping form interaction comfortable.
+        let doneKey = app.keyboards.buttons["done"]
+        let returnKey = app.keyboards.buttons["return"]
+        if doneKey.exists && doneKey.isHittable {
+            doneKey.tap()
+        } else if returnKey.exists && returnKey.isHittable {
+            returnKey.tap()
         }
+
+        // Pick "+1 week" quick-date chip so the persisted card displays an active countdown.
         let oneWeekChip = app.buttons["+1 week"]
         if oneWeekChip.waitForExistence(timeout: 3) && oneWeekChip.isHittable {
             oneWeekChip.tap()
         }
 
-        // Scroll the form sheet past the iOS software keyboard to reveal "Save Event".
-        let sheet = app.otherElements["adaptive_event_form_sheet"]
+        // Save Event is pinned in the footer bar; scroll container only as fallback on very small viewports.
         let saveButton = app.buttons["Save Event"]
-        for _ in 0..<4 {
+        for _ in 0..<3 {
             if saveButton.exists && saveButton.isHittable {
                 break
             }
-            if sheet.exists {
-                sheet.swipeUp()
+            if formContainer.exists {
+                formContainer.swipeUp()
             } else {
                 app.swipeUp()
             }
@@ -56,10 +73,14 @@ final class PersistenceSmokeUITests: XCTestCase {
         XCTAssertTrue(saveButton.waitForExistence(timeout: 5), "Expected Save Event button")
         saveButton.tap()
 
-        // 3. Verify event renders on the main screen before termination.
+        // 3. Verify event renders on the main screen (and uses adaptive grid on iPad).
         let persistedPredicate = NSPredicate(format: "label CONTAINS[c] %@", eventTitle)
         let createdCard = app.descendants(matching: .any).matching(persistedPredicate).firstMatch
         XCTAssertTrue(createdCard.waitForExistence(timeout: 10), "Created event should appear on main screen")
+        if isPad {
+            let grid = app.descendants(matching: .any).matching(identifier: "main_event_grid").firstMatch
+            XCTAssertTrue(grid.waitForExistence(timeout: 5), "Expected adaptive main_event_grid on iPad")
+        }
 
         // 4. Open Settings and toggle Vibration (DataStore preference).
         let settingsButton = app.buttons["Settings"]
@@ -77,7 +98,6 @@ final class PersistenceSmokeUITests: XCTestCase {
         let initialSwitchValue = (vibrationSwitch.value as? String) ?? ""
         vibrationSwitch.tap()
 
-        // Wait briefly for DataStore async write to flush to disk.
         let toggledExpectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value != %@", initialSwitchValue),
             object: vibrationSwitch

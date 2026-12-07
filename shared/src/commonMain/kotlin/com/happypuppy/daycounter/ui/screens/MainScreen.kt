@@ -56,7 +56,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.data.preferences.DataStoreManager
 import com.happypuppy.daycounter.platform.LocalHapticsController
@@ -274,7 +279,7 @@ fun MainScreenContent(
                     Icon(
                         imageVector = Icons.Default.Event,
                         contentDescription = null,
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        modifier = Modifier.padding(start = 12.dp, end = 4.dp)
                     )
                 },
                 actions = {
@@ -495,9 +500,22 @@ fun MainScreenContent(
 
 @Composable
 fun MainTopBarTitle() {
-    Text(
+    val baseStyle = LocalTextStyle.current
+    val contentColor = LocalContentColor.current
+    val maxFontSize = if (baseStyle.fontSize.isSp) {
+        baseStyle.fontSize
+    } else {
+        MaterialTheme.typography.titleLarge.fontSize
+    }
+    BasicText(
         text = stringResource(Res.string.app_name),
+        style = baseStyle.copy(color = contentColor),
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 17.sp,
+            maxFontSize = maxFontSize,
+            stepSize = 1.sp
+        )
     )
 }
