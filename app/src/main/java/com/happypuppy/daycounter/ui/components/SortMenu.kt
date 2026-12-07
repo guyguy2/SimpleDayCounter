@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.ui.screens.SortOption
+import com.happypuppy.daycounter.ui.screens.labelRes
 
 @Composable
 fun SortMenu(

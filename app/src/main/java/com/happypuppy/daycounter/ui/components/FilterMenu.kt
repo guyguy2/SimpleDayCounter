@@ -22,6 +22,7 @@ import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.ui.screens.FilterOption
 import com.happypuppy.daycounter.ui.screens.FilterState
+import com.happypuppy.daycounter.ui.screens.labelRes
 
 @Composable
 fun FilterMenu(

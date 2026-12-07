@@ -1,23 +1,13 @@
 package com.happypuppy.daycounter.data.preferences
 
-import android.content.Context
-import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.preferencesDataStore
-import com.happypuppy.daycounter.R
 import com.happypuppy.daycounter.ui.screens.FilterOption
 import com.happypuppy.daycounter.ui.screens.FilterState
 import com.happypuppy.daycounter.ui.screens.SortOption
-import java.io.IOException
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,18 +15,15 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-// One instance per file per process: production passes this to DataStoreManager.
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = SETTINGS_DATASTORE_NAME)
-
-// Add an enum for date format options
-enum class DateFormat(val value: String, val formatPattern: String?, @StringRes val displayNameRes: Int) {
-    // No stored choice: follow the device locale (null pattern, see formatDate).
-    SYSTEM("system", null, R.string.date_format_system),
-    DEFAULT("default", "MMM d, yyyy", R.string.date_format_default),
-    US("us", "MM/dd/yyyy", R.string.date_format_us),
-    EU("eu", "dd/MM/yyyy", R.string.date_format_eu),
-    ISO("iso", "yyyy-MM-dd", R.string.date_format_iso),
-    FULL("full", "MMMM d, yyyy", R.string.date_format_full);
+// Date format options. Persisted `value` tokens are frozen on disk.
+enum class DateFormat(val value: String, val formatPattern: String?) {
+    // No stored choice: follow the device locale (null pattern, see platform formatDate).
+    SYSTEM("system", null),
+    DEFAULT("default", "MMM d, yyyy"),
+    US("us", "MM/dd/yyyy"),
+    EU("eu", "dd/MM/yyyy"),
+    ISO("iso", "yyyy-MM-dd"),
+    FULL("full", "MMMM d, yyyy");
 
     companion object {
         fun fromString(value: String): DateFormat {
@@ -226,22 +213,4 @@ class DataStoreManager(private val dataStore: DataStore<Preferences>) :
             }
         }
     }
-
-}
-
-/**
- * Pure date formatter - no DataStore dependency (IMPROVEMENTS.md P1-1). [DateFormat.SYSTEM] uses
- * the locale's own medium date style; every other option is a fixed pattern with locale month names.
- */
-fun formatDate(date: LocalDate, format: DateFormat, locale: Locale = Locale.getDefault()): String {
-    val formatter = when (val pattern = format.formatPattern) {
-        null -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-        else -> DateTimeFormatter.ofPattern(pattern, locale)
-    }
-    return formatter.format(date)
-}
-
-fun formatDate(date: Date, format: DateFormat, locale: Locale = Locale.getDefault()): String {
-    val localDate = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-    return formatDate(localDate, format, locale)
 }

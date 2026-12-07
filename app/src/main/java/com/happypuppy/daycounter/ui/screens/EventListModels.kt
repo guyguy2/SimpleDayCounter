@@ -57,39 +57,28 @@ fun Item.toEventUi(
     )
 }
 
-enum class SortOption(@StringRes val labelRes: Int) {
-    NAME_ASC(R.string.main_sort_name_asc),
-    NAME_DESC(R.string.main_sort_name_desc),
-    CATEGORY_ASC(R.string.main_sort_category_asc),
-    CATEGORY_DESC(R.string.main_sort_category_desc),
-    TARGET_DATE_ASC(R.string.main_sort_target_date_asc),
-    TARGET_DATE_DESC(R.string.main_sort_target_date_desc),
-    DATE_ADDED_ASC(R.string.main_sort_date_added_asc),
-    DATE_ADDED_DESC(R.string.main_sort_date_added_desc);
-
-    companion object {
-        fun fromName(value: String?): SortOption =
-            entries.find { it.name == value } ?: DATE_ADDED_DESC
+@get:StringRes
+val SortOption.labelRes: Int
+    get() = when (this) {
+        SortOption.NAME_ASC -> R.string.main_sort_name_asc
+        SortOption.NAME_DESC -> R.string.main_sort_name_desc
+        SortOption.CATEGORY_ASC -> R.string.main_sort_category_asc
+        SortOption.CATEGORY_DESC -> R.string.main_sort_category_desc
+        SortOption.TARGET_DATE_ASC -> R.string.main_sort_target_date_asc
+        SortOption.TARGET_DATE_DESC -> R.string.main_sort_target_date_desc
+        SortOption.DATE_ADDED_ASC -> R.string.main_sort_date_added_asc
+        SortOption.DATE_ADDED_DESC -> R.string.main_sort_date_added_desc
     }
-}
 
-enum class FilterOption(@StringRes val labelRes: Int) {
-    ALL(R.string.filter_all),
-    FUTURE(R.string.filter_future),
-    TODAY(R.string.filter_today),
-    PAST(R.string.filter_past),
-    CATEGORY(R.string.filter_by_category);
-
-    companion object {
-        fun fromName(value: String?): FilterOption =
-            entries.find { it.name == value } ?: ALL
+@get:StringRes
+val FilterOption.labelRes: Int
+    get() = when (this) {
+        FilterOption.ALL -> R.string.filter_all
+        FilterOption.FUTURE -> R.string.filter_future
+        FilterOption.TODAY -> R.string.filter_today
+        FilterOption.PAST -> R.string.filter_past
+        FilterOption.CATEGORY -> R.string.filter_by_category
     }
-}
-
-data class FilterState(
-    val option: FilterOption = FilterOption.ALL,
-    val category: String? = null
-)
 
 private const val FILTER_OPTION_KEY = "option"
 private const val FILTER_CATEGORY_KEY = "category"

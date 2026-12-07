@@ -111,9 +111,10 @@ class CategoryRepository(
                             existingByKey[key] = created
                         }
                     }
-                    if (filterState.option == FilterOption.CATEGORY && !filterState.category.isNullOrBlank()) {
-                        if (categoryDao.getCategoryById(filterState.category) == null) {
-                            val matched = existingByKey[filterState.category.normalizedCategoryKey()]
+                    val filterCategory = filterState.category
+                    if (filterState.option == FilterOption.CATEGORY && !filterCategory.isNullOrBlank()) {
+                        if (categoryDao.getCategoryById(filterCategory) == null) {
+                            val matched = existingByKey[filterCategory.normalizedCategoryKey()]
                             if (matched != null) {
                                 migrationPreferences.setFilterState(
                                     FilterState(option = FilterOption.CATEGORY, category = matched.id)

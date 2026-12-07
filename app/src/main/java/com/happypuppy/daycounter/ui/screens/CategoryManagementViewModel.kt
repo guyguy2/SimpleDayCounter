@@ -258,13 +258,14 @@ class CategoryManagementViewModel(
         snapshot: DeletedCategorySnapshot,
         idMapping: Map<String, String>
     ): FilterState {
-        if (previousFilter.option != FilterOption.CATEGORY || previousFilter.category == null) {
+        val previousCategory = previousFilter.category
+        if (previousFilter.option != FilterOption.CATEGORY || previousCategory == null) {
             return previousFilter
         }
-        idMapping[previousFilter.category]?.let { mappedId ->
+        idMapping[previousCategory]?.let { mappedId ->
             return previousFilter.copy(category = mappedId)
         }
-        val previousLower = previousFilter.category.trim().lowercase(Locale.ROOT)
+        val previousLower = previousCategory.trim().lowercase(Locale.ROOT)
         val matchedEntry = snapshot.entries.firstOrNull {
             it.category.name.trim().lowercase(Locale.ROOT) == previousLower
         }
@@ -280,10 +281,11 @@ class CategoryManagementViewModel(
         val currentFilter = listPreferences.filterStateFlow.first()
         val deletedIds = snapshot.entries.map { it.category.id }.toSet()
         val deletedNamesLower = snapshot.entries.map { it.category.name.lowercase(Locale.ROOT) }.toSet()
+        val currentCategory = currentFilter.category
         val matchesDeleted = currentFilter.option == FilterOption.CATEGORY &&
-            currentFilter.category != null &&
-            (currentFilter.category in deletedIds ||
-                currentFilter.category.lowercase(Locale.ROOT) in deletedNamesLower)
+            currentCategory != null &&
+            (currentCategory in deletedIds ||
+                currentCategory.lowercase(Locale.ROOT) in deletedNamesLower)
         return if (matchesDeleted) {
             listPreferences.setFilterState(FilterState())
             snapshot.copy(previousFilterState = currentFilter)
