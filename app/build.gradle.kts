@@ -140,6 +140,7 @@ play {
 }
 
 dependencies {
+    implementation(project(":shared"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -180,4 +181,9 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+// Keep existing cicd/ scripts (`./gradlew testDebugUnitTest`) running :shared host tests too.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn(":shared:testAndroidHostTest")
 }

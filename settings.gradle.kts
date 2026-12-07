@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Simple Day Counter"
-include(":app")
+include(":app", ":shared")
