@@ -91,3 +91,8 @@ Thumbs.db
 *.swo
 *.orig
 *~
+
+# Xcode local user state & build outputs
+xcuserdata/
+*.xcuserstate
+DerivedData/
