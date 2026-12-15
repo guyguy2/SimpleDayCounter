@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy - Simple Day Counter</title>
-  <meta name="description" content="Privacy Policy for the Simple Day Counter Android app by HappyPuppyApps.">
+  <meta name="description" content="Privacy Policy for the Simple Day Counter app for Android and iOS by HappyPuppyApps.">
   <style>
     :root {
       color-scheme: light dark;
@@ -97,11 +97,11 @@
 </head>
 <body>
   <main>
-    <div class="badge">HappyPuppyApps &middot; 100% Offline Android App</div>
+    <div class="badge">HappyPuppyApps &middot; 100% Offline App (Android &amp; iOS)</div>
     <h1>Simple Day Counter - Privacy Policy</h1>
     <p class="meta">
-      <strong>Package:</strong> <code>com.happypuppy.daycounter</code><br>
-      <strong>Effective date:</strong> 2026-12-04 &middot; <strong>Last updated:</strong> 2026-12-04
+      <strong>Package / Bundle ID:</strong> <code>com.happypuppy.daycounter</code><br>
+      <strong>Effective date:</strong> 2026-12-04 &middot; <strong>Last updated:</strong> 2026-12-15
     </p>
 
     <hr>
@@ -132,26 +132,27 @@
     </p>
     <ul>
       <li><strong>Room database:</strong> your event titles, target dates, yearly repeat flags, and color categories.</li>
-      <li><strong>DataStore preferences:</strong> sorting, filtering, theme choice, and Material You dynamic color setting.</li>
+      <li><strong>DataStore preferences:</strong> sorting, filtering, theme choice, vibration setting, and (on Android) Material You dynamic color setting.</li>
     </ul>
     <p>
-      Standard Android system backup and device-transfer rules may include local app storage according
-      to your device&rsquo;s Android backup settings. You can erase all local data at any time by
-      clearing app storage in Android Settings or uninstalling the app.
+      Standard OS backup and device-transfer mechanisms (Android Backup or Apple iCloud/device backup)
+      may include local app storage according to your device&rsquo;s system backup settings. You can erase
+      all local data at any time by uninstalling the app (or clearing app storage in Android Settings).
     </p>
 
     <h2>Permissions</h2>
-    <p>Simple Day Counter requests only the minimal local permission needed for optional haptic feedback:</p>
+    <p>Simple Day Counter requests no network, location, camera, microphone, contacts, or calendar permissions. On Android, it declares only one optional local permission:</p>
     <ul>
-      <li><code>VIBRATE</code> - provides optional tactile feedback on supported interactions.</li>
+      <li><code>VIBRATE</code> (Android) - provides optional tactile feedback on supported interactions.</li>
     </ul>
-    <p>The app does <strong>not</strong> request <code>INTERNET</code> or any other sensitive permission.</p>
+    <p>On iOS, tactile feedback uses system haptics and requires no permission prompts. The app does <strong>not</strong> request internet access or any sensitive permission on either platform.</p>
 
     <h2>Third-Party Libraries</h2>
     <p>
-      Simple Day Counter is built exclusively with offline open-source Android libraries
-      (Jetpack Compose, Material 3, Room, Koin, DataStore, Navigation Compose, and Kotlin
-      Coroutines). None of these components make network requests or collect user data.
+      Simple Day Counter is built exclusively with offline open-source libraries
+      (Kotlin Multiplatform, Compose Multiplatform / Jetpack Compose, Material 3, Room, Koin,
+      DataStore, Navigation Compose, and Kotlin Coroutines). None of these components make network
+      requests or collect user data.
     </p>
 
     <h2>Changes to This Policy</h2>
