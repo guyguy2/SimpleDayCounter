@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +61,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happypuppy.daycounter.data.database.Category
@@ -88,6 +90,7 @@ import com.happypuppy.daycounter.ui.layout.ADAPTIVE_CONTENT_MAX_WIDTH
 import com.happypuppy.daycounter.ui.layout.ADAPTIVE_GRID_MIN_CELL_WIDTH
 import com.happypuppy.daycounter.ui.layout.AdaptiveEventFormContainer
 import com.happypuppy.daycounter.ui.layout.AdaptiveLayoutSpec
+import com.happypuppy.daycounter.ui.layout.listBottomFabClearanceDp
 import com.happypuppy.daycounter.ui.layout.rememberAdaptiveLayoutSpec
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.getString
@@ -347,6 +350,7 @@ fun MainScreenContent(
         }
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
+        val fabClearance = listBottomFabClearanceDp(LocalDensity.current.fontScale)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -426,7 +430,11 @@ fun MainScreenContent(
 
                     layoutSpec.useGrid -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = ADAPTIVE_GRID_MIN_CELL_WIDTH),
+                            columns = if (layoutSpec.useSingleColumnGrid) {
+                                GridCells.Fixed(1)
+                            } else {
+                                GridCells.Adaptive(minSize = ADAPTIVE_GRID_MIN_CELL_WIDTH)
+                            },
                             modifier = Modifier
                                 .widthIn(max = ADAPTIVE_CONTENT_MAX_WIDTH)
                                 .fillMaxWidth()
@@ -436,7 +444,7 @@ fun MainScreenContent(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 8.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 88.dp
+                                bottom = innerPadding.calculateBottomPadding() + fabClearance
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -475,7 +483,7 @@ fun MainScreenContent(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 8.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 88.dp
+                                bottom = innerPadding.calculateBottomPadding() + fabClearance
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -498,24 +506,56 @@ fun MainScreenContent(
     }
 }
 
+data class TopBarTitleSizeBounds(
+    val minFontSizeSp: Float,
+    val maxFontSizeSp: Float,
+    val stepSizeSp: Float
+)
+
+fun topBarTitleSizeBounds(
+    baseFontSizeSp: Float,
+    fontScale: Float
+): TopBarTitleSizeBounds {
+    val safeScale = fontScale.coerceAtLeast(0.5f)
+    val minVisualDp = 14f
+    val maxVisualDp = 28f
+    val targetMaxVisualDp = (baseFontSizeSp * safeScale).coerceAtMost(maxVisualDp)
+    val minSp = (minVisualDp / safeScale).coerceAtMost(targetMaxVisualDp / safeScale)
+    val maxSp = (targetMaxVisualDp / safeScale).coerceAtLeast(minSp)
+    val stepSp = (0.5f / safeScale).coerceAtLeast(0.1f)
+    return TopBarTitleSizeBounds(
+        minFontSizeSp = minSp,
+        maxFontSizeSp = maxSp,
+        stepSizeSp = stepSp
+    )
+}
+
 @Composable
 fun MainTopBarTitle() {
     val baseStyle = LocalTextStyle.current
     val contentColor = LocalContentColor.current
-    val maxFontSize = if (baseStyle.fontSize.isSp) {
+    val fontScale = LocalDensity.current.fontScale
+    val baseFontSize = if (baseStyle.fontSize.isSp) {
         baseStyle.fontSize
     } else {
         MaterialTheme.typography.titleLarge.fontSize
     }
+    val bounds = topBarTitleSizeBounds(
+        baseFontSizeSp = baseFontSize.value,
+        fontScale = fontScale
+    )
     BasicText(
         text = stringResource(Res.string.app_name),
-        style = baseStyle.copy(color = contentColor),
+        style = baseStyle.copy(
+            color = contentColor,
+            lineHeight = TextUnit.Unspecified
+        ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(
-            minFontSize = 17.sp,
-            maxFontSize = maxFontSize,
-            stepSize = 1.sp
+            minFontSize = bounds.minFontSizeSp.sp,
+            maxFontSize = bounds.maxFontSizeSp.sp,
+            stepSize = bounds.stepSizeSp.sp
         )
     )
 }

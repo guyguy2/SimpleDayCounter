@@ -3,6 +3,7 @@ package com.happypuppy.daycounter.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Settings
@@ -116,12 +117,36 @@ class LargeFontInstrumentedTest {
                 },
                 actions = {
                     IconButton(onClick = {}) { Icon(Icons.Default.FilterList, contentDescription = "Filter") }
+                    IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort") }
                     IconButton(onClick = {}) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
                 }
             )
         }
 
-        assertEquals("app bar title must render on a single line", 1, layoutOf("Simple Day Counter").lineCount)
+        val layout = layoutOf("Simple Day Counter")
+        assertEquals("app bar title must render on a single line", 1, layout.lineCount)
+        assertTrue("app bar title must not be ellipsized", !layout.isLineEllipsized(0))
+    }
+
+    @Test
+    fun eventCardUsesStackedLayoutAndAvoidsMidWordWrappingAtMaxFontScale() {
+        val title = "iOS Pilot Launch"
+        val event = eventUi(name = title, daysFromToday = 7)
+        setLargeFontContent { EventCard(event = event, onClick = {}) }
+
+        rule.onNodeWithTag(EVENT_CARD_STACKED_TAG, useUnmergedTree = true).assertIsDisplayed()
+
+        val layout = layoutOf(title)
+        for (lineIndex in 0 until layout.lineCount) {
+            val start = layout.getLineStart(lineIndex)
+            val end = layout.getLineEnd(lineIndex, visibleEnd = true)
+            if (end < title.length && !title[end].isWhitespace()) {
+                assertTrue(
+                    "Title broke mid-word between line $lineIndex ('${title.substring(start, end)}') and next char '${title[end]}'",
+                    end == 0 || title[end - 1].isWhitespace()
+                )
+            }
+        }
     }
 
     @Test

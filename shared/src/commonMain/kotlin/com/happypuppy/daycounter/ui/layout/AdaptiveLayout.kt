@@ -18,7 +18,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -27,6 +29,7 @@ import androidx.window.core.layout.WindowSizeClass
 val ADAPTIVE_CONTENT_MAX_WIDTH = 840.dp
 val ADAPTIVE_GRID_MIN_CELL_WIDTH = 320.dp
 val ADAPTIVE_EVENT_FORM_DIALOG_MAX_WIDTH = 560.dp
+const val LARGE_FONT_LAYOUT_SCALE = 1.5f
 
 const val ADAPTIVE_EVENT_FORM_DIALOG_TAG = "adaptive_event_form_dialog"
 const val ADAPTIVE_EVENT_FORM_SHEET_TAG = "adaptive_event_form_sheet"
@@ -38,11 +41,15 @@ const val ADAPTIVE_EVENT_FORM_SHEET_TAG = "adaptive_event_form_sheet"
 data class AdaptiveLayoutSpec(
     val useGrid: Boolean,
     val enableSwipeToDelete: Boolean,
-    val useDialogForEventForm: Boolean
+    val useDialogForEventForm: Boolean,
+    val useSingleColumnGrid: Boolean = false
 )
 
-/** Pure mapping from Material 3 [WindowSizeClass] to [AdaptiveLayoutSpec] for JVM unit testing. */
-fun adaptiveLayoutSpecFor(windowSizeClass: WindowSizeClass): AdaptiveLayoutSpec {
+/** Pure mapping from Material 3 [WindowSizeClass] and [fontScale] to [AdaptiveLayoutSpec] for JVM unit testing. */
+fun adaptiveLayoutSpecFor(
+    windowSizeClass: WindowSizeClass,
+    fontScale: Float = 1f
+): AdaptiveLayoutSpec {
     val isMediumOrWider = windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
     )
@@ -52,14 +59,27 @@ fun adaptiveLayoutSpecFor(windowSizeClass: WindowSizeClass): AdaptiveLayoutSpec 
     return AdaptiveLayoutSpec(
         useGrid = isMediumOrWider,
         enableSwipeToDelete = !isMediumOrWider,
-        useDialogForEventForm = isMediumOrWider || isCompactHeight
+        useDialogForEventForm = isMediumOrWider || isCompactHeight,
+        useSingleColumnGrid = isMediumOrWider && fontScale >= LARGE_FONT_LAYOUT_SCALE
     )
 }
+
+/**
+ * Bottom list clearance so the [ExtendedFloatingActionButton] never overlaps the final card,
+ * scaling up at large accessibility font sizes where the FAB grows taller.
+ */
+fun listBottomFabClearanceDp(fontScale: Float): Dp =
+    if (fontScale >= LARGE_FONT_LAYOUT_SCALE) {
+        (88f * fontScale).coerceAtMost(200f).dp
+    } else {
+        88.dp
+    }
 
 @Composable
 fun rememberAdaptiveLayoutSpec(): AdaptiveLayoutSpec {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    return adaptiveLayoutSpecFor(windowSizeClass)
+    val fontScale = LocalDensity.current.fontScale
+    return adaptiveLayoutSpecFor(windowSizeClass, fontScale)
 }
 
 /**

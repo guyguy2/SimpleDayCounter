@@ -37,11 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -66,6 +68,7 @@ import com.happypuppy.daycounter.resources.event_card_edit
 import com.happypuppy.daycounter.resources.event_card_repeats_yearly
 import com.happypuppy.daycounter.resources.event_card_today
 import com.happypuppy.daycounter.resources.event_card_years
+import com.happypuppy.daycounter.ui.layout.LARGE_FONT_LAYOUT_SCALE
 import com.happypuppy.daycounter.ui.screens.EventUi
 import com.happypuppy.daycounter.ui.theme.CategoryColors
 import com.happypuppy.daycounter.ui.theme.LocalDateFormat
@@ -78,6 +81,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 const val EVENT_CARD_REPEAT_ICON_TAG = "event_card_repeat_icon"
+const val EVENT_CARD_STACKED_TAG = "event_card_stacked"
 
 @Composable
 fun EventCard(
@@ -195,112 +199,217 @@ fun EventCard(
             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (event.emoji.isNotBlank()) {
-                Text(
-                    text = event.emoji,
-                    fontSize = 40.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(end = 4.dp)
-                )
-            } else {
-                Icon(
-                    imageVector = categoryIcon,
-                    contentDescription = null,
-                    tint = categoryColor,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-
+        val useStackedLayout = LocalDensity.current.fontScale >= LARGE_FONT_LAYOUT_SCALE
+        if (useStackedLayout) {
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .testTag(EVENT_CARD_STACKED_TAG),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = event.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryTextColor
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = formattedDate,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondaryTextColor
+                    EventCategoryVisual(
+                        emoji = event.emoji,
+                        categoryIcon = categoryIcon,
+                        categoryColor = categoryColor,
+                        capEmojiSize = true
                     )
-                    if (event.repeatsYearly) {
-                        Icon(
-                            imageVector = Icons.Default.Repeat,
-                            contentDescription = null,
-                            tint = secondaryTextColor,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .testTag(EVENT_CARD_REPEAT_ICON_TAG)
-                        )
-                    }
-                }
 
-                if (yearsText != null) {
-                    Text(
-                        text = yearsText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryTextColor
+                    EventDayBadgeColumn(
+                        dayCountText = dayCountText,
+                        dayLabelText = dayLabelText,
+                        categoryColor = categoryColor,
+                        modifier = Modifier.padding(start = 12.dp)
                     )
                 }
 
-                if (categoryDisplay.isNotBlank()) {
-                    Text(
-                        text = categoryDisplay,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryTextColor
-                    )
-                }
+                EventDetailsColumn(
+                    eventName = event.name,
+                    formattedDate = formattedDate,
+                    repeatsYearly = event.repeatsYearly,
+                    yearsText = yearsText,
+                    categoryDisplay = categoryDisplay,
+                    primaryTextColor = primaryTextColor,
+                    secondaryTextColor = secondaryTextColor,
+                    compactSpacing = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 80.dp, minHeight = 80.dp)
-                        .clip(CircleShape)
-                        .background(categoryColor)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val textColor = if (isColorBright(categoryColor)) Color.Black else Color.White
+                EventCategoryVisual(
+                    emoji = event.emoji,
+                    categoryIcon = categoryIcon,
+                    categoryColor = categoryColor,
+                    capEmojiSize = false
+                )
 
-                    Text(
-                        text = dayCountText,
-                        color = textColor,
-                        style = MaterialTheme.typography.headlineMedium.tabular(),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                EventDetailsColumn(
+                    eventName = event.name,
+                    formattedDate = formattedDate,
+                    repeatsYearly = event.repeatsYearly,
+                    yearsText = yearsText,
+                    categoryDisplay = categoryDisplay,
+                    primaryTextColor = primaryTextColor,
+                    secondaryTextColor = secondaryTextColor,
+                    compactSpacing = false,
+                    modifier = Modifier.weight(1f)
+                )
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = dayLabelText,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    textAlign = TextAlign.Center
+                EventDayBadgeColumn(
+                    dayCountText = dayCountText,
+                    dayLabelText = dayLabelText,
+                    categoryColor = categoryColor
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun EventCategoryVisual(
+    emoji: String,
+    categoryIcon: ImageVector,
+    categoryColor: Color,
+    capEmojiSize: Boolean
+) {
+    if (emoji.isNotBlank()) {
+        val emojiFontSize = if (capEmojiSize) {
+            with(LocalDensity.current) { 40.dp.toSp() }
+        } else {
+            40.sp
+        }
+        Text(
+            text = emoji,
+            fontSize = emojiFontSize,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(end = 4.dp)
+        )
+    } else {
+        Icon(
+            imageVector = categoryIcon,
+            contentDescription = null,
+            tint = categoryColor,
+            modifier = Modifier.size(40.dp)
+        )
+    }
+}
+
+@Composable
+private fun EventDetailsColumn(
+    eventName: String,
+    formattedDate: String,
+    repeatsYearly: Boolean,
+    yearsText: String?,
+    categoryDisplay: String,
+    primaryTextColor: Color,
+    secondaryTextColor: Color,
+    compactSpacing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(if (compactSpacing) 6.dp else 8.dp)
+    ) {
+        Text(
+            text = eventName,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = primaryTextColor
+        )
+
+        if (!compactSpacing) {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = formattedDate,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                color = secondaryTextColor
+            )
+            if (repeatsYearly) {
+                Icon(
+                    imageVector = Icons.Default.Repeat,
+                    contentDescription = null,
+                    tint = secondaryTextColor,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .testTag(EVENT_CARD_REPEAT_ICON_TAG)
+                )
+            }
+        }
+
+        if (yearsText != null) {
+            Text(
+                text = yearsText,
+                style = MaterialTheme.typography.bodySmall,
+                color = secondaryTextColor
+            )
+        }
+
+        if (categoryDisplay.isNotBlank()) {
+            Text(
+                text = categoryDisplay,
+                style = MaterialTheme.typography.bodySmall,
+                color = secondaryTextColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun EventDayBadgeColumn(
+    dayCountText: String,
+    dayLabelText: String,
+    categoryColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .defaultMinSize(minWidth = 80.dp, minHeight = 80.dp)
+                .clip(CircleShape)
+                .background(categoryColor)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val textColor = if (isColorBright(categoryColor)) Color.Black else Color.White
+
+            Text(
+                text = dayCountText,
+                color = textColor,
+                style = MaterialTheme.typography.headlineMedium.tabular(),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = dayLabelText,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center
+        )
     }
 }
