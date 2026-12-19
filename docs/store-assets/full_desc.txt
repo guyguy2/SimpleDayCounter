@@ -1,5 +1,7 @@
 Simple Day Counter helps you track and cherish life's meaningful dates. Whether you are counting down to a birthday, wedding, or vacation, or counting the days since an anniversary or personal milestone, everything stays clear at a glance.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 KEY FEATURES
 - Countdown and count-up tracking: Track the days remaining until upcoming events or the time elapsed since past dates.
 - Yearly repeating events: Automatically roll annual birthdays and anniversaries forward each year with milestone counts.
