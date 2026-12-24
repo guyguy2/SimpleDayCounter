@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Category
@@ -32,7 +34,6 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -48,7 +49,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -56,13 +56,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -79,17 +77,13 @@ import com.happypuppy.daycounter.platform.LocalHapticsController
 import com.happypuppy.daycounter.platform.LocalPlatformCapabilities
 import com.happypuppy.daycounter.platform.LocalStoreReviewOpener
 import com.happypuppy.daycounter.resources.Res
+import com.happypuppy.daycounter.resources.about_rate_app
+import com.happypuppy.daycounter.resources.about_rate_app_ios
+import com.happypuppy.daycounter.resources.about_version_format
 import com.happypuppy.daycounter.resources.common_back
 import com.happypuppy.daycounter.resources.common_selected
 import com.happypuppy.daycounter.resources.happy_puppy_logo_badge
-import com.happypuppy.daycounter.resources.happy_puppy_logo_mark
-import com.happypuppy.daycounter.resources.settings_about
-import com.happypuppy.daycounter.resources.settings_about_copyright
-import com.happypuppy.daycounter.resources.settings_about_description
-import com.happypuppy.daycounter.resources.settings_about_ok
-import com.happypuppy.daycounter.resources.settings_about_rights
 import com.happypuppy.daycounter.resources.settings_about_title
-import com.happypuppy.daycounter.resources.settings_about_version
 import com.happypuppy.daycounter.resources.settings_date_format_example
 import com.happypuppy.daycounter.resources.settings_date_format_label
 import com.happypuppy.daycounter.resources.settings_date_format_preview
@@ -99,7 +93,6 @@ import com.happypuppy.daycounter.resources.settings_dynamic_color
 import com.happypuppy.daycounter.resources.settings_dynamic_color_description
 import com.happypuppy.daycounter.resources.settings_manage_categories
 import com.happypuppy.daycounter.resources.settings_manage_categories_description
-import com.happypuppy.daycounter.resources.settings_rate_app
 import com.happypuppy.daycounter.resources.settings_section_appearance
 import com.happypuppy.daycounter.resources.settings_section_categories
 import com.happypuppy.daycounter.resources.settings_section_dates
@@ -122,10 +115,13 @@ import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenCategories: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenAbout: () -> Unit = {}
+) {
     val dataStoreManager = koinInject<DataStoreManager>()
     val capabilities = LocalPlatformCapabilities.current
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -188,14 +184,10 @@ fun SettingsScreen(onBack: () -> Unit, onOpenCategories: () -> Unit) {
 
                 RateAppSetting()
 
-                AboutSetting(onClick = { showAboutDialog = true })
+                AboutSetting(onClick = onOpenAbout)
 
                 StudioColophonFooter()
             }
-        }
-
-        if (showAboutDialog) {
-            AboutDialog(onDismiss = { showAboutDialog = false })
         }
     }
 }
@@ -423,11 +415,13 @@ fun SettingSwitch(
 @Composable
 fun RateAppSetting() {
     val storeReviewOpener = LocalStoreReviewOpener.current
+    val isIos = LocalPlatformCapabilities.current.isIos
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { storeReviewOpener.openStoreReview() }
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(role = Role.Button) { storeReviewOpener.openStoreReview() }
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -440,18 +434,30 @@ fun RateAppSetting() {
             tint = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = stringResource(Res.string.settings_rate_app),
-            style = MaterialTheme.typography.titleMedium
+            text = stringResource(
+                if (isIos) Res.string.about_rate_app_ios else Res.string.about_rate_app
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
         )
     }
 }
 
 @Composable
 fun AboutSetting(onClick: () -> Unit) {
+    val versionInfo = LocalAppVersionProvider.current.fullVersionInfo
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -463,9 +469,23 @@ fun AboutSetting(onClick: () -> Unit) {
                 .size(24.dp),
             tint = MaterialTheme.colorScheme.primary
         )
-        Text(
-            text = stringResource(Res.string.settings_about),
-            style = MaterialTheme.typography.titleMedium
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.settings_about_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(Res.string.about_version_format, versionInfo),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -492,68 +512,6 @@ fun StudioColophonFooter() {
             textAlign = TextAlign.Center
         )
     }
-}
-
-const val ABOUT_STUDIO_LOGO_TAG = "about_studio_logo"
-
-@Composable
-fun AboutDialog(onDismiss: () -> Unit) {
-    val versionInfo = LocalAppVersionProvider.current.fullVersionInfo
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.happy_puppy_logo_mark),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .testTag(ABOUT_STUDIO_LOGO_TAG)
-                )
-                Text(
-                    text = stringResource(Res.string.settings_studio_brand),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        title = { Text(stringResource(Res.string.settings_about_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(stringResource(Res.string.settings_about_description))
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row {
-                    Text(
-                        text = stringResource(Res.string.settings_about_version),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(versionInfo)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(stringResource(Res.string.settings_about_copyright))
-                Text(stringResource(Res.string.settings_about_rights))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.settings_about_ok))
-            }
-        }
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

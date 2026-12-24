@@ -25,9 +25,15 @@ interface StoreReviewOpener {
     fun openStoreReview()
 }
 
+interface ExternalLinkOpener {
+    fun openUrl(url: String, onError: () -> Unit)
+    fun openStoreReview(onError: () -> Unit)
+}
+
 @Immutable
 data class PlatformCapabilities(
     val supportsDynamicColor: Boolean,
+    val isIos: Boolean = false,
 )
 
 @Immutable
@@ -36,6 +42,7 @@ data class PlatformServices(
     val appVersion: AppVersionProvider,
     val storeReview: StoreReviewOpener,
     val capabilities: PlatformCapabilities,
+    val externalLink: ExternalLinkOpener = NoOpExternalLinkOpener,
 )
 
 object NoOpHapticsController : HapticsController {
@@ -51,6 +58,11 @@ object NoOpStoreReviewOpener : StoreReviewOpener {
     override fun openStoreReview() = Unit
 }
 
+object NoOpExternalLinkOpener : ExternalLinkOpener {
+    override fun openUrl(url: String, onError: () -> Unit) = Unit
+    override fun openStoreReview(onError: () -> Unit) = Unit
+}
+
 val LocalHapticsController = staticCompositionLocalOf<HapticsController> {
     NoOpHapticsController
 }
@@ -61,6 +73,10 @@ val LocalAppVersionProvider = staticCompositionLocalOf<AppVersionProvider> {
 
 val LocalStoreReviewOpener = staticCompositionLocalOf<StoreReviewOpener> {
     NoOpStoreReviewOpener
+}
+
+val LocalExternalLinkOpener = staticCompositionLocalOf<ExternalLinkOpener> {
+    NoOpExternalLinkOpener
 }
 
 val LocalPlatformCapabilities = staticCompositionLocalOf<PlatformCapabilities> {

@@ -9,6 +9,7 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSSystemTimeZoneDidChangeNotification
+import platform.Foundation.NSURL
 import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
@@ -41,8 +42,35 @@ class IosAppVersionProvider : AppVersionProvider {
             ?: "1"
 }
 
+private const val APPLE_APP_ID = "6849609780"
+
 class IosStoreReviewOpener : StoreReviewOpener {
     override fun openStoreReview() {
+        IosExternalLinkOpener().openStoreReview(onError = {})
+    }
+}
+
+class IosExternalLinkOpener : ExternalLinkOpener {
+    override fun openUrl(url: String, onError: () -> Unit) {
+        val nsUrl = NSURL.URLWithString(url)
+        if (nsUrl == null) {
+            onError()
+            return
+        }
+        UIApplication.sharedApplication.openURL(
+            url = nsUrl,
+            options = emptyMap<Any?, Any?>(),
+            completionHandler = { opened ->
+                if (!opened) onError()
+            },
+        )
+    }
+
+    override fun openStoreReview(onError: () -> Unit) {
+        if (APPLE_APP_ID.isNotBlank()) {
+            openUrl("https://apps.apple.com/app/id$APPLE_APP_ID?action=write-review", onError)
+            return
+        }
         val activeScene = UIApplication.sharedApplication.connectedScenes
             .filterIsInstance<UIWindowScene>()
             .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
@@ -52,6 +80,8 @@ class IosStoreReviewOpener : StoreReviewOpener {
 
         if (activeScene != null) {
             SKStoreReviewController.requestReviewInScene(activeScene)
+        } else {
+            onError()
         }
     }
 }
@@ -62,7 +92,8 @@ actual fun rememberPlatformServices(): PlatformServices = remember {
         haptics = IosHapticsController(),
         appVersion = IosAppVersionProvider(),
         storeReview = IosStoreReviewOpener(),
-        capabilities = PlatformCapabilities(supportsDynamicColor = false),
+        capabilities = PlatformCapabilities(supportsDynamicColor = false, isIos = true),
+        externalLink = IosExternalLinkOpener(),
     )
 }
 

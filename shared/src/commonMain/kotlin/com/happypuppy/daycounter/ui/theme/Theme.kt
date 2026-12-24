@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.happypuppy.daycounter.data.preferences.DateFormat
 import com.happypuppy.daycounter.platform.LocalAppVersionProvider
+import com.happypuppy.daycounter.platform.LocalExternalLinkOpener
 import com.happypuppy.daycounter.platform.LocalHapticsController
 import com.happypuppy.daycounter.platform.LocalPlatformCapabilities
 import com.happypuppy.daycounter.platform.LocalStoreReviewOpener
@@ -157,6 +158,7 @@ fun SimpleDayCounterTheme(
         LocalHapticsController provides platformServices.haptics,
         LocalAppVersionProvider provides platformServices.appVersion,
         LocalStoreReviewOpener provides platformServices.storeReview,
+        LocalExternalLinkOpener provides platformServices.externalLink,
         LocalPlatformCapabilities provides platformServices.capabilities,
         LocalEventCardColors provides if (useDynamicScheme) {
             dynamicEventCardColors(colorScheme)

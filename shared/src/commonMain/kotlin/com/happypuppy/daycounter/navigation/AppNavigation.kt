@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.happypuppy.daycounter.ui.screens.AboutScreen
 import com.happypuppy.daycounter.ui.screens.CategoryManagementScreen
 import com.happypuppy.daycounter.ui.screens.MainScreen
 import com.happypuppy.daycounter.ui.screens.SettingsScreen
@@ -78,8 +79,38 @@ fun AppNavigation() {
         ) {
             SettingsScreen(
                 onBack = { navController.navigateUp() },
-                onOpenCategories = { navController.navigate(Screen.CategoryManagement) }
+                onOpenCategories = { navController.navigate(Screen.CategoryManagement) },
+                onOpenAbout = { navController.navigate(Screen.About) }
             )
+        }
+
+        composable<Screen.About>(
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(animDuration)
+                )
+            },
+            exitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(animDuration)
+                )
+            },
+            popEnterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(animDuration)
+                )
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(animDuration)
+                )
+            }
+        ) {
+            AboutScreen(onBack = { navController.navigateUp() })
         }
 
         composable<Screen.CategoryManagement>(

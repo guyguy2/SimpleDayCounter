@@ -15,4 +15,7 @@ sealed interface Screen {
 
     @Serializable
     data object CategoryManagement : Screen
+
+    @Serializable
+    data object About : Screen
 }
