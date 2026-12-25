@@ -295,6 +295,7 @@ fun ThemeOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -546,7 +547,9 @@ fun DateFormatSetting(dataStoreManager: DataStoreManager) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val formattedDate = formatDate(sampleDate, currentFormat)
+            val formattedDate = remember(sampleDate, currentFormat) {
+                formatDate(sampleDate, currentFormat)
+            }
 
             ExposedDropdownMenuBox(
                 expanded = showFormatOptions,
@@ -574,6 +577,9 @@ fun DateFormatSetting(dataStoreManager: DataStoreManager) {
                     onDismissRequest = { showFormatOptions = false }
                 ) {
                     DateFormat.entries.forEach { format ->
+                        val exampleDate = remember(sampleDate, format) {
+                            formatDate(sampleDate, format)
+                        }
                         DropdownMenuItem(
                             text = {
                                 Column {
@@ -581,7 +587,7 @@ fun DateFormatSetting(dataStoreManager: DataStoreManager) {
                                     Text(
                                         text = stringResource(
                                             Res.string.settings_date_format_example,
-                                            formatDate(sampleDate, format)
+                                            exampleDate
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant

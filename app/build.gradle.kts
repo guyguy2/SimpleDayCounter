@@ -85,6 +85,10 @@ android {
         buildConfig = true
     }
 
+    lint {
+        checkDependencies = true
+    }
+
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }

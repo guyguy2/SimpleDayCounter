@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.resources.Res
@@ -194,9 +197,10 @@ fun CategoryManagementContent(
                     modifier = Modifier
                         .widthIn(max = ADAPTIVE_CONTENT_MAX_WIDTH)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -307,7 +311,7 @@ fun CategoryManagementContent(
                                 if (showAddCategoryInput) {
                                     AddCategoryInput(
                                         existingCustomCategories = customCategoryNames,
-                                        onAddCategory = { name -> onAddCategory(name) },
+                                        onAddCategory = { name -> onAddCategory(name) != null },
                                         onCategoryAdded = { showAddCategoryInput = false },
                                         onCancel = { showAddCategoryInput = false },
                                         placeholder = stringResource(Res.string.category_name_placeholder)
@@ -316,31 +320,46 @@ fun CategoryManagementContent(
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
 
-                                if (uiState.customCategories.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = stringResource(Res.string.category_mgmt_empty_landscape),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                when {
+                                    uiState.isLoading && uiState.customCategories.isEmpty() -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator()
+                                        }
                                     }
-                                } else {
-                                    LazyColumn(
-                                        state = customListState,
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        items(uiState.customCategories, key = { it.category.id }) { entry ->
-                                            CategoryItem(
-                                                category = entry.category,
-                                                eventCount = entry.eventCount,
-                                                isDarkTheme = isDarkTheme,
-                                                onDelete = { categoryToDeleteId = entry.category.id }
+
+                                    uiState.customCategories.isEmpty() -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = stringResource(Res.string.category_mgmt_empty_landscape),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
+                                        }
+                                    }
+
+                                    else -> {
+                                        LazyColumn(
+                                            state = customListState,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            items(uiState.customCategories, key = { it.category.id }) { entry ->
+                                                CategoryItem(
+                                                    category = entry.category,
+                                                    eventCount = entry.eventCount,
+                                                    isDarkTheme = isDarkTheme,
+                                                    onDelete = { categoryToDeleteId = entry.category.id }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -369,7 +388,7 @@ fun CategoryManagementContent(
                                 item(key = "add_category_input") {
                                     AddCategoryInput(
                                         existingCustomCategories = customCategoryNames,
-                                        onAddCategory = { name -> onAddCategory(name) },
+                                        onAddCategory = { name -> onAddCategory(name) != null },
                                         onCategoryAdded = { showAddCategoryInput = false },
                                         onCancel = { showAddCategoryInput = false },
                                         placeholder = stringResource(Res.string.category_name_placeholder)
@@ -432,22 +451,39 @@ fun CategoryManagementContent(
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
-                            if (uiState.customCategories.isEmpty()) {
-                                item(key = "custom_empty") {
-                                    Text(
-                                        text = stringResource(Res.string.category_mgmt_empty_portrait),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            when {
+                                uiState.isLoading && uiState.customCategories.isEmpty() -> {
+                                    item(key = "custom_loading") {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 24.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator()
+                                        }
+                                    }
                                 }
-                            } else {
-                                items(uiState.customCategories, key = { it.category.id }) { entry ->
-                                    CategoryItem(
-                                        category = entry.category,
-                                        eventCount = entry.eventCount,
-                                        isDarkTheme = isDarkTheme,
-                                        onDelete = { categoryToDeleteId = entry.category.id }
-                                    )
+
+                                uiState.customCategories.isEmpty() -> {
+                                    item(key = "custom_empty") {
+                                        Text(
+                                            text = stringResource(Res.string.category_mgmt_empty_portrait),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                else -> {
+                                    items(uiState.customCategories, key = { it.category.id }) { entry ->
+                                        CategoryItem(
+                                            category = entry.category,
+                                            eventCount = entry.eventCount,
+                                            isDarkTheme = isDarkTheme,
+                                            onDelete = { categoryToDeleteId = entry.category.id }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -584,7 +620,10 @@ private fun CategoryItem(
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(Res.string.category_mgmt_delete_cd)
+                        contentDescription = stringResource(
+                            Res.string.category_mgmt_delete_cd,
+                            categoryDisplayName(category)
+                        )
                     )
                 }
             }

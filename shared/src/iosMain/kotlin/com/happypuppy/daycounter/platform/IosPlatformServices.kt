@@ -10,15 +10,12 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSSystemTimeZoneDidChangeNotification
 import platform.Foundation.NSURL
-import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
 import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
-import platform.UIKit.UISceneActivationStateForegroundActive
-import platform.UIKit.UIWindowScene
 
 class IosHapticsController : HapticsController {
     override fun vibrate(durationMs: Long) {
@@ -67,22 +64,7 @@ class IosExternalLinkOpener : ExternalLinkOpener {
     }
 
     override fun openStoreReview(onError: () -> Unit) {
-        if (APPLE_APP_ID.isNotBlank()) {
-            openUrl("https://apps.apple.com/app/id$APPLE_APP_ID?action=write-review", onError)
-            return
-        }
-        val activeScene = UIApplication.sharedApplication.connectedScenes
-            .filterIsInstance<UIWindowScene>()
-            .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
-            ?: UIApplication.sharedApplication.connectedScenes
-                .filterIsInstance<UIWindowScene>()
-                .firstOrNull()
-
-        if (activeScene != null) {
-            SKStoreReviewController.requestReviewInScene(activeScene)
-        } else {
-            onError()
-        }
+        openUrl("https://apps.apple.com/app/id$APPLE_APP_ID?action=write-review", onError)
     }
 }
 

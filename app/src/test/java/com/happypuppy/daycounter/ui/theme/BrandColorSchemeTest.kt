@@ -3,6 +3,7 @@ package com.happypuppy.daycounter.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -113,7 +114,7 @@ class BrandColorSchemeTest {
         "surfaceTint" to 0xFFD0BCFF.toInt(),
         "inverseSurface" to 0xFFE6E0E9.toInt(),
         "inverseOnSurface" to 0xFF322F35.toInt(),
-        "error" to 0xFFCF6679.toInt(),
+        "error" to 0xFFF2B8B5.toInt(),
         "onError" to 0xFF601410.toInt(),
         "errorContainer" to 0xFF8C1D18.toInt(),
         "onErrorContainer" to 0xFFF9DEDC.toInt(),
@@ -141,4 +142,43 @@ class BrandColorSchemeTest {
 
     @Test
     fun `dark scheme keeps every role`() = assertScheme(expectedDark, roles(DarkColorScheme))
+
+    @Test
+    fun `error roles meet WCAG AA contrast on surfaces and paired onError`() {
+        val darkErrorOnSurfaceHigh = Wcag.contrast(
+            DarkColorScheme.error,
+            DarkColorScheme.surfaceContainerHigh
+        )
+        assertTrue(
+            "dark error on surfaceContainerHigh contrast $darkErrorOnSurfaceHigh must be >= 4.5",
+            darkErrorOnSurfaceHigh >= 4.5
+        )
+
+        val darkOnErrorOnError = Wcag.contrast(
+            DarkColorScheme.onError,
+            DarkColorScheme.error
+        )
+        assertTrue(
+            "dark onError on error contrast $darkOnErrorOnError must be >= 4.5",
+            darkOnErrorOnError >= 4.5
+        )
+
+        val lightErrorOnSurfaceHigh = Wcag.contrast(
+            LightColorScheme.error,
+            LightColorScheme.surfaceContainerHigh
+        )
+        assertTrue(
+            "light error on surfaceContainerHigh contrast $lightErrorOnSurfaceHigh must be >= 4.5",
+            lightErrorOnSurfaceHigh >= 4.5
+        )
+
+        val lightOnErrorOnError = Wcag.contrast(
+            LightColorScheme.onError,
+            LightColorScheme.error
+        )
+        assertTrue(
+            "light onError on error contrast $lightOnErrorOnError must be >= 4.5",
+            lightOnErrorOnError >= 4.5
+        )
+    }
 }

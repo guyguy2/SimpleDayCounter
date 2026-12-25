@@ -152,7 +152,7 @@
         <item quantity="other">Delete all custom categories? %1$d events will be moved to Personal.</item>
     </plurals>
     <string name="category_mgmt_delete_all_confirm">Delete All</string>
-    <string name="category_mgmt_delete_cd">Delete Category</string>
+    <string name="category_mgmt_delete_cd">Delete %1$s</string>
     <plurals name="category_mgmt_event_count">
         <item quantity="one">%1$d event</item>
         <item quantity="other">%1$d events</item>

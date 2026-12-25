@@ -207,11 +207,27 @@ class EventViewModel(
         _rawItems.value?.find { it.id == id && it.id !in _undoOverlay.value.pendingDeletedIds }
 
     fun setSortOption(option: SortOption) {
-        viewModelScope.launch { listPreferences.setSortOption(option) }
+        viewModelScope.launch {
+            try {
+                listPreferences.setSortOption(option)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(error = EventError.SaveFailed) }
+            }
+        }
     }
 
     fun setFilterState(state: FilterState) {
-        viewModelScope.launch { listPreferences.setFilterState(state) }
+        viewModelScope.launch {
+            try {
+                listPreferences.setFilterState(state)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(error = EventError.SaveFailed) }
+            }
+        }
     }
 
     fun clearFilter() {
@@ -324,7 +340,9 @@ class EventViewModel(
             dbMutex.withLock {
                 val item = _undoOverlay.value.undoStack.lastOrNull() ?: return@withLock
                 try {
-                    repository.insertItem(item)
+                    categoryRepository.ensureInitialized()
+                    val validCategoryId = resolveValidCategoryId(item.categoryId)
+                    repository.insertItem(item.copy(categoryId = validCategoryId))
                     val updatedOverlay = _undoOverlay.updateAndGet { overlay ->
                         val nextVersion = (overlay.restoreVersions[item.id] ?: 0) + 1
                         overlay.copy(

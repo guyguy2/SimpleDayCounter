@@ -104,7 +104,7 @@ class MainFlowInstrumentedTest {
     private fun saveAddSheet(expectedCardText: String) {
         Espresso.closeSoftKeyboard()
         rule.waitForIdle()
-        rule.onNodeWithText("Save Event").performScrollTo().performClick()
+        rule.onNodeWithText("Save Event").performClick()
         rule.waitUntilDoesNotExist(hasText("Add New Event"), timeoutMillis = 5_000)
         rule.waitUntilExactlyOneExists(hasText(expectedCardText), timeoutMillis = 5_000)
     }
@@ -112,7 +112,7 @@ class MainFlowInstrumentedTest {
     private fun saveEditSheet(expectedCardText: String) {
         Espresso.closeSoftKeyboard()
         rule.waitForIdle()
-        rule.onNodeWithText("Save").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performClick()
         rule.waitUntilDoesNotExist(hasText("Edit Event"), timeoutMillis = 5_000)
         rule.waitUntilExactlyOneExists(hasText(expectedCardText), timeoutMillis = 5_000)
     }
@@ -271,7 +271,7 @@ class MainFlowInstrumentedTest {
             "General" to true, "Vibration" to false,
             "Dates" to true, "Date Display Format" to false,
             "Categories" to true, "Manage Categories" to false,
-            "Support" to true, "Rate App" to false
+            "Support" to true, "Rate on Google Play" to false
         )
         val tops = expectedOrder.map { (text, heading) -> top(text, heading) }
 
@@ -295,11 +295,11 @@ class MainFlowInstrumentedTest {
         clickAddEventFab()
         rule.waitUntilExactlyOneExists(hasText("Add New Event"), timeoutMillis = 5_000)
 
-        rule.onNodeWithText("Save Event").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithText("Save Event").assertIsNotEnabled()
         rule.onNodeWithText("Event Name").performTextInput("Launch day")
         Espresso.closeSoftKeyboard()
         rule.waitForIdle()
-        rule.onNodeWithText("Save Event").performScrollTo().assertIsEnabled()
+        rule.onNodeWithText("Save Event").assertIsEnabled()
     }
 
     @Test
@@ -330,7 +330,7 @@ class MainFlowInstrumentedTest {
 
         rule.onNodeWithText("Doomed").performClick()
         rule.waitUntilExactlyOneExists(hasText("Edit Event"), timeoutMillis = 5_000)
-        rule.onNodeWithText("Delete").performScrollTo().performClick()
+        rule.onNodeWithText("Delete").performClick()
 
         rule.waitUntilExactlyOneExists(hasText("Undo"), timeoutMillis = 5_000)
         rule.onNodeWithText("Undo").performClick()
@@ -611,7 +611,7 @@ class MainFlowInstrumentedTest {
         rule.waitUntilExactlyOneExists(hasText("Travel"), timeoutMillis = 5_000)
         rule.onNodeWithText("1 event").assertExists()
 
-        rule.onNodeWithContentDescription("Delete Category").performClick()
+        rule.onNodeWithContentDescription("Delete Travel").performClick()
         rule.waitUntilExactlyOneExists(
             hasText("\"Travel\" is used by 1 event. Deleting it will move that event to Personal."),
             timeoutMillis = 5_000
@@ -626,7 +626,7 @@ class MainFlowInstrumentedTest {
         rule.onNodeWithText("1 event").assertExists()
 
         // Delete again and confirm events are reassigned to Personal on the main screen.
-        rule.onNodeWithContentDescription("Delete Category").performClick()
+        rule.onNodeWithContentDescription("Delete Travel").performClick()
         rule.waitUntilExactlyOneExists(hasText("Delete"), timeoutMillis = 5_000)
         rule.onNodeWithText("Delete").performClick()
         rule.waitUntilExactlyOneExists(hasText("\"Travel\" deleted"), timeoutMillis = 5_000)

@@ -2,6 +2,7 @@ package com.happypuppy.daycounter.data.preferences
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -106,11 +107,20 @@ class DataStoreManager(private val dataStore: DataStore<Preferences>) :
         .map { AppSettings(themeOf(it), dateFormatOf(it), dynamicColorOf(it)) }
         .distinctUntilChanged()
 
+    private suspend fun editIgnoringIoException(transform: (MutablePreferences) -> Unit) {
+        try {
+            dataStore.edit(transform)
+        } catch (_: IOException) {
+            // Swallow I/O write failures for settings toggles while letting
+            // CancellationException and non-I/O bugs propagate.
+        }
+    }
+
     // Theme preference
     val themeFlow: Flow<AppTheme> = data.map(::themeOf)
 
     suspend fun setTheme(theme: AppTheme) {
-        dataStore.edit { settings ->
+        editIgnoringIoException { settings ->
             settings[THEME_KEY] = theme.value
         }
     }
@@ -118,7 +128,7 @@ class DataStoreManager(private val dataStore: DataStore<Preferences>) :
     val dynamicColorFlow: Flow<Boolean> = data.map(::dynamicColorOf)
 
     suspend fun setDynamicColor(enabled: Boolean) {
-        dataStore.edit { settings ->
+        editIgnoringIoException { settings ->
             settings[DYNAMIC_COLOR_KEY] = enabled
         }
     }
@@ -130,7 +140,7 @@ class DataStoreManager(private val dataStore: DataStore<Preferences>) :
         }
 
     suspend fun setVibrateEnabled(enabled: Boolean) {
-        dataStore.edit { settings ->
+        editIgnoringIoException { settings ->
             settings[VIBRATE_KEY] = enabled
         }
     }
@@ -138,7 +148,7 @@ class DataStoreManager(private val dataStore: DataStore<Preferences>) :
     val dateFormatFlow: Flow<DateFormat> = data.map(::dateFormatOf)
 
     suspend fun setDateFormat(format: DateFormat) {
-        dataStore.edit { settings ->
+        editIgnoringIoException { settings ->
             settings[DATE_FORMAT_KEY] = format.value
         }
     }

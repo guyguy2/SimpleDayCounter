@@ -85,7 +85,7 @@ val DarkBackground = Color(0xFF121212)
 val DarkSurface = Color(0xFF1E1E1E)
 val DarkPrimary = Color(0xFFD0BCFF)
 val DarkSecondary = Color(0xFF03DAC6)
-val DarkError = Color(0xFFCF6679)
+val DarkError = Color(0xFFF2B8B5)
 
 // Dark Card Colors with improved contrast
 val DarkCardPink = Color(0xFF331A24)

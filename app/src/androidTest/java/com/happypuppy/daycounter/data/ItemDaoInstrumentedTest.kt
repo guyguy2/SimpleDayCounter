@@ -2,22 +2,35 @@ package com.happypuppy.daycounter.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.happypuppy.daycounter.data.database.AddCategoryResult
 import com.happypuppy.daycounter.data.database.AppDatabase
 import com.happypuppy.daycounter.data.database.Category
 import com.happypuppy.daycounter.data.database.CategoryDao
+import com.happypuppy.daycounter.data.database.CategoryRepository
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.ItemDao
+import com.happypuppy.daycounter.data.database.ItemRepository
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import com.happypuppy.daycounter.data.database.asTransactionRunner
+import com.happypuppy.daycounter.ui.screens.EventViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -156,5 +169,64 @@ class ItemDaoInstrumentedTest {
         assertEquals(travel.id, afterUndoMove.first { it.name == "Flight" }.categoryId)
         assertEquals(travel.id, afterUndoMove.first { it.name == "Hotel" }.categoryId)
         assertEquals(WORK_CATEGORY_ID, afterUndoMove.first { it.name == "Desk" }.categoryId)
+    }
+
+    @Test
+    fun undoDeleteAfterCustomCategoryDeletionRestoresUnderPersonalWithoutFkViolation() = runBlocking {
+        val itemRepository = ItemRepository(dao)
+        val categoryRepository = CategoryRepository(
+            categoryDao = categoryDao,
+            itemDao = dao,
+            transactionRunner = db.asTransactionRunner()
+        )
+        val added = categoryRepository.addCustomCategory("Travel") as AddCategoryResult.Added
+        dao.insertItem(item("Flight", createdAt = 100L, categoryId = added.category.id))
+        val saved = dao.getAllItems().first().single()
+
+        val store = ViewModelStore()
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                EventViewModel(itemRepository, categoryRepository) as T
+        }
+        val viewModel = withContext(Dispatchers.Main) {
+            ViewModelProvider(store, factory)[EventViewModel::class.java]
+        }
+        try {
+            withTimeout(5_000) {
+                viewModel.uiState.first { state ->
+                    !state.isLoading && state.events.any { it.id == saved.id }
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                viewModel.deleteItem(saved)
+            }
+            withTimeout(5_000) {
+                dao.getAllItems().first { it.isEmpty() }
+            }
+
+            categoryRepository.deleteCustomCategory(added.category.id)
+            assertNull(categoryDao.getCategoryById(added.category.id))
+
+            withContext(Dispatchers.Main) {
+                viewModel.undoDelete()
+            }
+            withTimeout(5_000) {
+                viewModel.uiState.first { state ->
+                    !state.canUndo && state.events.size == 1
+                }
+            }
+
+            assertNull(viewModel.uiState.value.error)
+            assertFalse(viewModel.uiState.value.canUndo)
+            val restored = dao.getAllItems().first().single()
+            assertEquals(saved.id, restored.id)
+            assertEquals(DEFAULT_CATEGORY_ID, restored.categoryId)
+        } finally {
+            withContext(Dispatchers.Main) {
+                store.clear()
+            }
+        }
     }
 }

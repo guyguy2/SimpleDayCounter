@@ -11,6 +11,7 @@ import com.happypuppy.daycounter.data.database.Item
 import com.happypuppy.daycounter.data.database.ItemDao
 import com.happypuppy.daycounter.data.database.ItemRepository
 import com.happypuppy.daycounter.data.database.WORK_CATEGORY_ID
+import com.happypuppy.daycounter.data.preferences.EventListPreferences
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -286,5 +287,72 @@ class EventViewModelEdgeCasesTest {
             assertFalse(viewModel.uiState.value.canUndo)
             assertEquals(listOf(target), dao.currentItems)
             assertEquals(listOf(target.id), viewModel.uiState.value.events.map { it.id })
+        }
+
+    @Test
+    fun `undoDelete falls back to Personal when the deleted item category was removed`() =
+        runTest(dispatcher) {
+            val viewModel = EventViewModel(repository, categoryRepository)
+            advanceUntilIdle()
+
+            val travel = viewModel.addCustomCategory("Travel")!!
+            val target = item(42, "Flight", categoryId = travel.id)
+            dao.insertItem(target)
+            advanceUntilIdle()
+
+            viewModel.deleteItem(target)
+            advanceUntilIdle()
+            assertTrue(dao.currentItems.isEmpty())
+            assertTrue(viewModel.uiState.value.canUndo)
+
+            categoryRepository.deleteCustomCategory(travel.id)
+            advanceUntilIdle()
+
+            viewModel.undoDelete()
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.error)
+            assertFalse(viewModel.uiState.value.canUndo)
+            val restored = dao.currentItems.single()
+            assertEquals(target.id, restored.id)
+            assertEquals(target.name, restored.name)
+            assertEquals(DEFAULT_CATEGORY_ID, restored.categoryId)
+        }
+
+    @Test
+    fun `setSortOption and setFilterState surface SaveFailed on DataStore IOException`() =
+        runTest(dispatcher) {
+            val failingPrefs = object : EventListPreferences {
+                override val sortOptionFlow: Flow<SortOption> =
+                    MutableStateFlow(SortOption.DATE_ADDED_DESC)
+                override val filterStateFlow: Flow<FilterState> =
+                    MutableStateFlow(FilterState())
+
+                override suspend fun setSortOption(option: SortOption) {
+                    throw IOException("sort write failed")
+                }
+
+                override suspend fun setFilterState(state: FilterState) {
+                    throw IOException("filter write failed")
+                }
+            }
+            val viewModel = EventViewModel(
+                repository = repository,
+                categoryRepository = categoryRepository,
+                listPreferences = failingPrefs
+            )
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.error)
+
+            viewModel.setSortOption(SortOption.NAME_ASC)
+            advanceUntilIdle()
+            assertEquals(EventError.SaveFailed, viewModel.uiState.value.error)
+
+            viewModel.clearError()
+            assertNull(viewModel.uiState.value.error)
+
+            viewModel.setFilterState(FilterState(FilterOption.FUTURE))
+            advanceUntilIdle()
+            assertEquals(EventError.SaveFailed, viewModel.uiState.value.error)
         }
 }

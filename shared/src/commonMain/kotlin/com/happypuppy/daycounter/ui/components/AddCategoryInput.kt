@@ -57,7 +57,7 @@ fun isDuplicateCategory(
 @Composable
 fun AddCategoryInput(
     existingCustomCategories: Set<String>,
-    onAddCategory: suspend (String) -> Unit,
+    onAddCategory: suspend (String) -> Boolean,
     onCategoryAdded: (String) -> Unit = {},
     onCancel: () -> Unit = {},
     placeholder: String = stringResource(Res.string.category_name_placeholder),
@@ -104,14 +104,17 @@ fun AddCategoryInput(
                             isAdding = true
                             scope.launch {
                                 try {
-                                    onAddCategory(formattedCategory)
-                                    onCategoryAdded(formattedCategory)
+                                    val added = onAddCategory(formattedCategory)
+                                    if (added) {
+                                        onCategoryAdded(formattedCategory)
+                                        categoryText = ""
+                                    }
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
+                                } finally {
+                                    isAdding = false
                                 }
-                                isAdding = false
-                                categoryText = ""
                             }
                         }
                     },

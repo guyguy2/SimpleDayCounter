@@ -367,4 +367,55 @@ class DataStoreManagerTest {
         assertEquals(SortOption.DATE_ADDED_DESC, manager.sortOptionFlow.first())
         assertEquals(FilterState(FilterOption.ALL, null), manager.filterStateFlow.first())
     }
+
+    // Write errors
+
+    @Test
+    fun `settings setters ignore IOException on write`() = runBlocking {
+        val manager = DataStoreManager(failingStore(IOException("disk full")))
+
+        manager.setTheme(AppTheme.DARK)
+        manager.setDateFormat(DateFormat.ISO)
+        manager.setDynamicColor(true)
+        manager.setVibrateEnabled(false)
+    }
+
+    @Test
+    fun `settings setters propagate non-IOException failures`() = runBlocking {
+        val manager = DataStoreManager(failingStore(IllegalStateException("bug")))
+
+        val actions: List<Pair<String, suspend () -> Unit>> = listOf(
+            "setTheme" to { manager.setTheme(AppTheme.DARK) },
+            "setDateFormat" to { manager.setDateFormat(DateFormat.ISO) },
+            "setDynamicColor" to { manager.setDynamicColor(true) },
+            "setVibrateEnabled" to { manager.setVibrateEnabled(false) }
+        )
+        for ((name, action) in actions) {
+            try {
+                action()
+                fail("expected $name to propagate IllegalStateException")
+            } catch (expected: IllegalStateException) {
+                assertEquals("bug", expected.message)
+            }
+        }
+    }
+
+    @Test
+    fun `sort filter and migration setters still propagate IOException`() = runBlocking {
+        val manager = DataStoreManager(failingStore(IOException("disk full")))
+
+        val actions: List<Pair<String, suspend () -> Unit>> = listOf(
+            "setSortOption" to { manager.setSortOption(SortOption.NAME_ASC) },
+            "setFilterState" to { manager.setFilterState(FilterState(FilterOption.FUTURE)) },
+            "markCategoriesMigratedToRoom" to { manager.markCategoriesMigratedToRoom() }
+        )
+        for ((name, action) in actions) {
+            try {
+                action()
+                fail("expected $name to propagate IOException")
+            } catch (expected: IOException) {
+                assertEquals("disk full", expected.message)
+            }
+        }
+    }
 }

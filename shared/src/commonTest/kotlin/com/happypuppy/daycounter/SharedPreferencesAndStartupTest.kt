@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -110,6 +111,33 @@ class SharedPreferencesAndStartupTest {
         }
         val manager = DataStoreManager(failing)
         assertEquals(AppSettings.Defaults, manager.settingsFlow.first())
+    }
+
+    @Test
+    fun settingsSettersIgnoreIoExceptionAndPropagateOtherFailures() = runTest {
+        val ioFailing = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("disk full") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                throw IOException("disk full")
+            }
+        }
+        val ioManager = DataStoreManager(ioFailing)
+        ioManager.setTheme(AppTheme.DARK)
+        ioManager.setDateFormat(DateFormat.ISO)
+        ioManager.setDynamicColor(true)
+        ioManager.setVibrateEnabled(false)
+
+        val bugFailing = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IllegalStateException("bug") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                throw IllegalStateException("bug")
+            }
+        }
+        val bugManager = DataStoreManager(bugFailing)
+        assertFailsWith<IllegalStateException> { bugManager.setTheme(AppTheme.DARK) }
+        assertFailsWith<IllegalStateException> { bugManager.setDateFormat(DateFormat.ISO) }
+        assertFailsWith<IllegalStateException> { bugManager.setDynamicColor(true) }
+        assertFailsWith<IllegalStateException> { bugManager.setVibrateEnabled(false) }
     }
 
     @Test

@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -103,6 +104,7 @@ import com.happypuppy.daycounter.resources.form_repeat_yearly_supporting
 import com.happypuppy.daycounter.resources.form_select_date
 import com.happypuppy.daycounter.resources.form_select_date_action
 import com.happypuppy.daycounter.resources.form_target_date
+import com.happypuppy.daycounter.ui.layout.LARGE_FONT_LAYOUT_SCALE
 import com.happypuppy.daycounter.ui.theme.LocalDateFormat
 import com.happypuppy.daycounter.util.currentLocalDate
 import com.happypuppy.daycounter.util.isSingleGrapheme
@@ -381,8 +383,11 @@ fun EventForm(
         Spacer(modifier = Modifier.height(16.dp))
 
         val selectDateAction = stringResource(Res.string.form_select_date_action)
+        val formattedTargetDate = remember(state.targetDate, dateFormat) {
+            formatDate(state.targetDate, dateFormat)
+        }
         OutlinedTextField(
-            value = formatDate(state.targetDate, dateFormat),
+            value = formattedTargetDate,
             onValueChange = { /* readonly */ },
             label = { Text(stringResource(Res.string.form_target_date)) },
             modifier = Modifier
@@ -481,39 +486,106 @@ fun EventForm(
 
         HorizontalDivider()
 
+        val useStackedActions = LocalDensity.current.fontScale >= LARGE_FONT_LAYOUT_SCALE
+
         if (onDelete != null) {
-            Row(
+            if (useStackedActions) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onPrimaryAction,
+                        enabled = state.canSave,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(primaryActionLabel)
+                    }
+
+                    OutlinedButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(Res.string.common_delete))
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(Res.string.common_delete))
+                    }
+
+                    Button(
+                        onClick = onPrimaryAction,
+                        enabled = state.canSave,
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(primaryActionLabel)
+                    }
+                }
+            }
+        } else if (useStackedActions && onCancel != null) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
-                    onClick = onDelete,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.common_delete))
-                }
-
-                Spacer(modifier = Modifier.weight(0.5f))
-
                 Button(
                     onClick = onPrimaryAction,
                     enabled = state.canSave,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(
@@ -523,6 +595,15 @@ fun EventForm(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(primaryActionLabel)
+                }
+
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         } else {

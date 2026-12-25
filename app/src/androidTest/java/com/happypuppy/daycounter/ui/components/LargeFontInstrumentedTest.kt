@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORIES
 import com.happypuppy.daycounter.data.database.DEFAULT_CATEGORY_ID
 import com.happypuppy.daycounter.data.preferences.DateFormat
 import com.happypuppy.daycounter.data.preferences.formatDate
@@ -201,5 +202,29 @@ class LargeFontInstrumentedTest {
             "repeat icon must retain positive rendered width",
             iconNode.fetchSemanticsNode().size.width > 0
         )
+    }
+
+    @Test
+    fun eventFormEditActionButtonsStayOnOneLineWithoutOverflowAtMaxFontScale() {
+        setLargeFontContent {
+            EventForm(
+                title = "Edit Event",
+                state = EventFormState(name = "Birthday"),
+                categories = DEFAULT_CATEGORIES,
+                onStateChange = {},
+                onAddCustomCategory = { null },
+                primaryActionLabel = "Save",
+                onPrimaryAction = {},
+                onDelete = {}
+            )
+        }
+
+        for (label in listOf("Save", "Delete")) {
+            rule.onNodeWithText(label).assertIsDisplayed()
+            val layout = layoutOf(label)
+            assertEquals("$label must render on a single line", 1, layout.lineCount)
+            assertTrue("$label must not be ellipsized", !layout.isLineEllipsized(0))
+            assertTrue("$label must not overflow height", !layout.didOverflowHeight)
+        }
     }
 }

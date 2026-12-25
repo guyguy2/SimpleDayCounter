@@ -123,7 +123,9 @@ fun EventCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val formattedDate = formatDate(event.targetDate, dateFormat)
+    val formattedDate = remember(event.targetDate, dateFormat) {
+        formatDate(event.targetDate, dateFormat)
+    }
     val yearsText = if (event.years > 0) {
         pluralStringResource(Res.plurals.event_card_years, event.years, event.years)
     } else {

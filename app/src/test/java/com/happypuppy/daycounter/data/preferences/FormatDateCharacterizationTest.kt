@@ -89,4 +89,25 @@ class FormatDateCharacterizationTest {
 
         assertEquals(formatDate(sample, DateFormat.DEFAULT, Locale.US), formatDate(sample, DateFormat.SYSTEM, Locale.US))
     }
+
+    @Test
+    fun `locale changes use separate cached formatters for system and full formats`() {
+        val sample = Date.from(LocalDateTime.of(2026, 12, 31, 12, 0).toInstant(ZoneOffset.UTC))
+
+        Locale.setDefault(Locale.US)
+        assertEquals("Dec 31, 2026", formatDate(sample, DateFormat.SYSTEM))
+        assertEquals("December 31, 2026", formatDate(sample, DateFormat.FULL))
+
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("31.12.2026", formatDate(sample, DateFormat.SYSTEM))
+        assertEquals("Dezember 31, 2026", formatDate(sample, DateFormat.FULL))
+
+        Locale.setDefault(Locale.JAPAN)
+        assertEquals("2026/12/31", formatDate(sample, DateFormat.SYSTEM))
+        assertEquals("12\u6708 31, 2026", formatDate(sample, DateFormat.FULL))
+
+        Locale.setDefault(Locale.US)
+        assertEquals("Dec 31, 2026", formatDate(sample, DateFormat.SYSTEM))
+        assertEquals("December 31, 2026", formatDate(sample, DateFormat.FULL))
+    }
 }
